@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Headers,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -69,16 +70,17 @@ export class AnexosController {
   }
 
   @Delete(':anexoId')
+  @HttpCode(204)
   @TiposPermitidos(TipoUsuario.CIDADAO, TipoUsuario.ADMINISTRADOR)
-  @ApiOperation({ summary: 'Remove um anexo da denúncia (cidadão ou administrador)' })
+  @ApiOperation({ summary: 'Remove um anexo da denúncia (exclusão física)' })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Id da denúncia' })
   @ApiParam({ name: 'anexoId', format: 'uuid', description: 'Id do anexo' })
-  @ApiResponse({ status: 200, type: AnexoResponseDto, description: 'Anexo removido' })
+  @ApiResponse({ status: 204, description: 'Anexo excluído com sucesso' })
   @ApiResponse({ status: 404, type: ErroDto, description: 'Denúncia ou anexo não encontrado' })
   async remover(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('anexoId', ParseUUIDPipe) anexoId: string,
-  ): Promise<AnexoResponseDto> {
-    return paraAnexoDto(await this.service.remover(id, anexoId));
+  ): Promise<void> {
+    await this.service.remover(id, anexoId);
   }
 }
