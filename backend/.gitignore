@@ -1,5 +1,8 @@
 node_modules/
 
+# Variáveis de ambiente locais (não versionar segredos como SESSION_SECRET)
+.env
+
 .next/
 out/
 dist/

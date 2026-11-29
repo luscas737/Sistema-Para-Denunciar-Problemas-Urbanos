@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { opcoesBanco } from './database/data-source';
 import { AnexosModule } from './anexos/anexos.module';
@@ -8,9 +9,14 @@ import { HistoricoStatusModule } from './historico-status/historico-status.modul
 import { SetoresModule } from './setores/setores.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { ObrasModule } from './obras/obras.module';
+import { SessaoModule } from './sessao/sessao.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: '.env',
+    }),
     TypeOrmModule.forRoot({
       ...opcoesBanco,
       migrationsRun: true,
@@ -22,6 +28,7 @@ import { ObrasModule } from './obras/obras.module';
     HistoricoStatusModule,
     AnexosModule,
     ObrasModule,
+    SessaoModule,
   ],
 })
 export class AppModule {}
