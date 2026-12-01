@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Like, Repository } from 'typeorm';
+import argon2 from 'argon2';
 import { SetoresService } from '../setores/setores.service';
 import { TipoUsuario } from '../common/tipos-usuario';
 import {
@@ -28,7 +29,7 @@ export class UsuariosService {
     private readonly atendentes: Repository<Atendente>,
     @InjectRepository(Administrador)
     private readonly administradores: Repository<Administrador>,
-    private readonly setores: SetoresService,
+    private readonly setores: SetoresService
   ) {}
 
   async criarCidadao(dto: CriarCidadaoDto): Promise<Cidadao> {
@@ -256,5 +257,40 @@ export class UsuariosService {
     if (existentes > 0) {
       throw new ConflictException(`Já existe um atendente com a matrícula ${matricula}.`);
     }
+  }
+
+  /**
+   * Gera o hash Argon2 da senha e o armazena no usuário.
+   * O hash nunca é retornado nem armazenado em texto simples.
+   */
+  async definirSenha(id: string, senha: string): Promise<void> {
+    const usuario = await this.obterPorId(id);
+    if (!usuario) {
+      throw new NotFoundException(`Usuário com id ${id} não encontrado.`);
+    }
+    const senhaHash = await argon2.hash(senha);
+    await this.usuarios.update(id, { senhaHash });
+  }
+
+  /**
+   * Valida e-mail e senha. Retorna o usuário (sem expor o hash) quando as
+   * credenciais estão corretas, ou null caso contrário.
+   */
+  async validarCredenciais(email: string, senha: string): Promise<Usuario | null> {
+    const usuario = await this.usuarios
+      .createQueryBuilder('u')
+      .where('u.email = :email', { email })
+      .addSelect(['u.senhaHash'])
+      .getOne();
+
+    if (!usuario || !usuario.senhaHash) {
+      return null;
+    }
+
+    const senhaValida = await argon2.verify(usuario.senhaHash, senha);
+    if (!senhaValida) {
+      return null;
+    }
+    return usuario;
   }
 }
