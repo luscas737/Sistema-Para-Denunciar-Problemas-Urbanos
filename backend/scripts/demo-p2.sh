@@ -44,4 +44,3 @@ echo "==> 7. Exclusão física de anexo (DELETE 204)"
 curl -s -o /dev/null -w "Status DELETE anexo: %{http_code}\n" -X DELETE "$BASE/denuncias/${ID:-00000000-0000-0000-0000-000000000000}/anexos/00000000-0000-0000-0000-000000000000" || true
 
 echo "==> Fim. Banco de teste: $DB_PATH"
-
