@@ -1,15 +1,17 @@
 import { Controller, Get, Param, ParseUUIDPipe, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ErroDto } from '../common/dto/erro.dto';
-import { CABECALHO_TIPO_USUARIO, TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { SessaoGuard } from '../sessao/sessao.guard';
 import { HistoricoStatusResponseDto, LinhaDoTempoResponseDto } from './dto/historico.dto';
 import { paraHistoricoDto } from './historico-status.mapper';
 import { HistoricoStatusService } from './historico-status.service';
 
 @ApiTags('denuncias-historico')
-@UseGuards(TipoUsuarioGuard)
+@UseGuards(SessaoGuard, TipoUsuarioGuard)
 @Controller('denuncias/:id')
 @ApiResponse({ status: 404, type: ErroDto, description: 'Denúncia não encontrada' })
+@ApiResponse({ status: 401, description: 'Não autenticado' })
 export class HistoricoStatusController {
   constructor(private readonly service: HistoricoStatusService) {}
 

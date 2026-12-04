@@ -9,13 +9,11 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
-import {
-  CABECALHO_TIPO_USUARIO,
-  TipoUsuarioGuard,
-} from '../common/guards/tipo-usuario.guard';
+import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { SessaoGuard } from '../sessao/sessao.guard';
 import { TipoUsuario } from '../common/tipos-usuario';
 import { paraSetorDto, paraPaginacao } from './setores.mapper';
 import {
@@ -28,14 +26,10 @@ import {
 import { SetoresService } from './setores.service';
 
 @ApiTags('setores')
-@ApiHeader({
-  name: CABECALHO_TIPO_USUARIO,
-  required: false,
-  description: 'Tipo do usuário: cidadao (padrão), atendente ou administrador',
-})
-@UseGuards(TipoUsuarioGuard)
+@UseGuards(SessaoGuard, TipoUsuarioGuard)
 @Controller('setores')
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos' })
+@ApiResponse({ status: 401, description: 'Não autenticado' })
 export class SetoresController {
   constructor(private readonly setoresService: SetoresService) {}
 
