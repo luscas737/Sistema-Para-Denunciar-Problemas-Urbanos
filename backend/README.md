@@ -41,6 +41,16 @@ A API escuta na porta 3001 (variável `PORT`). Rotas principais sob `/api`.
 - **RESTRICT**: excluir um cidadão que possui denúncias vinculadas é rejeitado pelo banco (`FOREIGN KEY constraint failed`).
 - **CASCADE**: excluir uma denúncia remove seus anexos e vínculos de categoria automaticamente.
 
+## Arquivamento (soft-delete) e maquina de status
+
+- **Denuncias**: o `DELETE /api/denuncias/:id` nao remove fisicamente; define `arquivada = true` e `arquivadaEm = data`. Denuncias arquivadas ficam fora da listagem por padrão (`?arquivadas=true` para ver) e do mapa, nao podem receber anexos nem mudar de status.
+- **Usuarios e setores**: exclusao e desativacao sao logicas (`ativo = false`), nunca fisicas.
+- **Maquina de estados do status** (`src/denuncias/status.transicoes.ts`):
+  - `recebida` -> `encaminhada` (atendente/administrador; exige encaminhamento registrado)
+  - `encaminhada` -> `em_andamento` (atendente/administrador; exige `setorAtual`)
+  - `em_andamento` -> `resolvida` (atendente/administrador)
+  - `resolvida` -> `recebida` (somente administrador, exige comentario; reabertura)
+
 ## Logging de consultas
 
 Para ver todas as queries SQL (útil para contar consultas da listagem e confirmar ausência de N+1):
