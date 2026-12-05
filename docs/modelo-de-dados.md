@@ -110,6 +110,8 @@ Legenda dos símbolos (conforme cheatsheet M04):
 | `denuncias` | `status` | `varchar(20)` | NOT NULL, default `'recebida'` | Enum de situação: `recebida`, `encaminhada`, `em_andamento`, `resolvida`. |
 | `denuncias` | `cidadaoId` | `varchar` | NULL | Denúncia pode ser anônima (sem cidadão logado). |
 | `denuncias` | `setorAtualId` | `varchar` | NULL | Ainda não encaminhada a um setor. |
+| `denuncias` | `arquivada` | `boolean` | NOT NULL, default `false` | Soft-delete: denuncia arquivada fica fora da listagem e mapa. |
+| `denuncias` | `arquivadaEm` | `datetime` | NULL | Data/hora do arquivamento. |
 | `usuarios` | `email` | `varchar(160)` | NOT NULL, **UNIQUE** | Login/contato; não pode haver duplicatas. |
 | `usuarios` | `telefone` | `varchar(20)` | NULL | Contato opcional do cidadão. |
 | `anexos` | `url` | `varchar(500)` | NOT NULL | Endereço do arquivo anexado. |
@@ -169,6 +171,7 @@ Legenda dos símbolos (conforme cheatsheet M04):
 - **IDs:** todas as entidades usam `uuid` (`@PrimaryGeneratedColumn('uuid')`), adequado para exposição em URLs.
 - **`synchronize: false`**: intencional — o banco será gerenciado por migrações (próxima atividade, M05), não por `synchronize`, evitando perda de dados.
 - **Herança:** `Usuario` usa `TableInheritance` com coluna discriminadora `tipo` (`cidadao`, `atendente`, `administrador`).
+- **Soft-delete:** `denuncias.arquivada` + `arquivadaEm`, `usuarios.ativo` e `setores.ativo` usam desativacao logica; nunca ha exclusao fisica dessas linhas.
 
 ---
 
@@ -179,8 +182,6 @@ Legenda dos símbolos (conforme cheatsheet M04):
 Banco vazio (`dev.db` removido) → `npm run migration:run` aplicou todas as migrações sem erro:
 
 ```
-8 migrations are already loaded in the database.
-1 migrations are new migrations must be executed.
 Migration CriarCategoriasEDenunciasCategorias1793961819160 has been executed successfully.
 ```
 
