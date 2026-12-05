@@ -8,7 +8,6 @@ import { EncaminhamentosModule } from './encaminhamentos/encaminhamentos.module'
 import { HistoricoStatusModule } from './historico-status/historico-status.module';
 import { SetoresModule } from './setores/setores.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
-import { ObrasModule } from './obras/obras.module';
 import { SessaoModule } from './sessao/sessao.module';
 
 @Module({
@@ -27,7 +26,6 @@ import { SessaoModule } from './sessao/sessao.module';
     EncaminhamentosModule,
     HistoricoStatusModule,
     AnexosModule,
-    ObrasModule,
     SessaoModule,
   ],
 })

@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -11,14 +10,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
-import {
-  CABECALHO_TIPO_USUARIO,
-  CABECALHO_USUARIO_ID,
-  TipoUsuarioGuard,
-} from '../common/guards/tipo-usuario.guard';
+import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { SessaoGuard, RequisicaoComUsuario } from '../sessao/sessao.guard';
+import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
+import { UsuarioLogado as UsuarioLogadoDto } from '../sessao/sessao.service';
 import { TipoUsuario } from '../common/tipos-usuario';
 import { DenunciasService } from './denuncias.service';
 import { paraDenunciaDto, paraPaginacao } from './denuncias.mapper';
@@ -32,27 +30,23 @@ import {
 } from './dto/denuncia.dto';
 
 @ApiTags('denuncias')
-@ApiHeader({
-  name: CABECALHO_TIPO_USUARIO,
-  required: false,
-  description: 'Tipo do usuário: cidadao (padrão), atendente ou administrador',
-})
-@ApiHeader({
-  name: CABECALHO_USUARIO_ID,
-  required: false,
-  description: 'Id do usuário que executa a ação (usado no histórico de status)',
-})
-@UseGuards(TipoUsuarioGuard)
+@UseGuards(SessaoGuard, TipoUsuarioGuard)
 @Controller('denuncias')
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos' })
+@ApiResponse({ status: 401, description: 'Não autenticado' })
 export class DenunciasController {
   constructor(private readonly denunciasService: DenunciasService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Cadastra uma denúncia (autor opcional: denúncia anônima é permitida)' })
+  @ApiOperation({ summary: 'Cadastra uma denúncia (o autor é o usuário logado da sessão)' })
   @ApiResponse({ status: 201, type: DenunciaResponseDto, description: 'Denúncia cadastrada com status `recebida`' })
-  async criar(@Body() dto: CriarDenunciaDto): Promise<DenunciaResponseDto> {
-    return paraDenunciaDto(await this.denunciasService.criar(dto));
+  async criar(
+    @Body() dto: CriarDenunciaDto,
+    @UsuarioLogado() usuario: UsuarioLogadoDto,
+  ): Promise<DenunciaResponseDto> {
+    return paraDenunciaDto(
+      await this.denunciasService.criar(dto, usuario?.id ?? null, usuario?.tipo ?? TipoUsuario.CIDADAO),
+    );
   }
 
   @Get()
@@ -100,13 +94,12 @@ export class DenunciasController {
   async alterarStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AtualizarStatusDto,
-    @Headers(CABECALHO_TIPO_USUARIO) tipoUsuario?: string,
-    @Headers(CABECALHO_USUARIO_ID) usuarioId?: string,
+    @UsuarioLogado() usuario: UsuarioLogadoDto,
   ): Promise<DenunciaResponseDto> {
     return paraDenunciaDto(
       await this.denunciasService.alterarStatus(id, dto, {
-        tipo: (tipoUsuario as TipoUsuario) ?? TipoUsuario.CIDADAO,
-        usuarioId: usuarioId ?? null,
+        tipo: usuario?.tipo ?? TipoUsuario.CIDADAO,
+        usuarioId: usuario?.id ?? null,
       }),
     );
   }
@@ -124,13 +117,12 @@ export class DenunciasController {
   async atualizar(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AtualizarDenunciaDto,
-    @Headers(CABECALHO_TIPO_USUARIO) tipoUsuario?: string,
-    @Headers(CABECALHO_USUARIO_ID) usuarioId?: string,
+    @UsuarioLogado() usuario: UsuarioLogadoDto,
   ): Promise<DenunciaResponseDto> {
     return paraDenunciaDto(
       await this.denunciasService.atualizar(id, dto, {
-        tipo: (tipoUsuario as TipoUsuario) ?? TipoUsuario.CIDADAO,
-        usuarioId: usuarioId ?? null,
+        tipo: usuario?.tipo ?? TipoUsuario.CIDADAO,
+        usuarioId: usuario?.id ?? null,
       }),
     );
   }

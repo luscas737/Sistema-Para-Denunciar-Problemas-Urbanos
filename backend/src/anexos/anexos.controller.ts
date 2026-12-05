@@ -3,40 +3,29 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
-import {
-  CABECALHO_TIPO_USUARIO,
-  CABECALHO_USUARIO_ID,
-  TipoUsuarioGuard,
-} from '../common/guards/tipo-usuario.guard';
+import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { SessaoGuard } from '../sessao/sessao.guard';
+import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
+import { UsuarioLogado as UsuarioLogadoDto } from '../sessao/sessao.service';
 import { TipoUsuario } from '../common/tipos-usuario';
 import { AnexoResponseDto, CriarAnexoDto } from './dto/anexo.dto';
 import { paraAnexoDto } from './anexos.mapper';
 import { AnexosService } from './anexos.service';
 
 @ApiTags('anexos')
-@ApiHeader({
-  name: CABECALHO_TIPO_USUARIO,
-  required: false,
-  description: 'Tipo do usuário: cidadao (padrão), atendente ou administrador',
-})
-@ApiHeader({
-  name: CABECALHO_USUARIO_ID,
-  required: false,
-  description: 'Id do usuário que envia o anexo (opcional)',
-})
-@UseGuards(TipoUsuarioGuard)
+@UseGuards(SessaoGuard, TipoUsuarioGuard)
 @Controller('denuncias/:id/anexos')
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos (URL, tipo ou formato)' })
+@ApiResponse({ status: 401, description: 'Não autenticado' })
 export class AnexosController {
   constructor(private readonly service: AnexosService) {}
 
@@ -54,9 +43,9 @@ export class AnexosController {
   async criar(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CriarAnexoDto,
-    @Headers(CABECALHO_USUARIO_ID) usuarioId?: string,
+    @UsuarioLogado() usuario: UsuarioLogadoDto,
   ): Promise<AnexoResponseDto> {
-    return paraAnexoDto(await this.service.criar(id, dto, usuarioId || null));
+    return paraAnexoDto(await this.service.criar(id, dto, usuario?.id ?? null));
   }
 
   @Get()
