@@ -10,10 +10,11 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
-import { CABECALHO_TIPO_USUARIO, TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { SessaoGuard } from '../sessao/sessao.guard';
 import { TipoUsuario } from '../common/tipos-usuario';
 import {
   AdministradorResponseDto,
@@ -25,15 +26,11 @@ import { paraAdministradorDto } from './usuarios.mapper';
 import { UsuariosService } from './usuarios.service';
 
 @ApiTags('administradores')
-@ApiHeader({
-  name: CABECALHO_TIPO_USUARIO,
-  required: false,
-  description: 'Tipo do usuário: cidadao (padrão), atendente ou administrador',
-})
-@UseGuards(TipoUsuarioGuard)
+@UseGuards(SessaoGuard, TipoUsuarioGuard)
 @Controller('administradores')
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos' })
 @ApiResponse({ status: 403, type: ErroDto, description: 'Tipo de usuário sem permissão' })
+@ApiResponse({ status: 401, description: 'Não autenticado' })
 export class AdministradoresController {
   constructor(private readonly usuariosService: UsuariosService) {}
 

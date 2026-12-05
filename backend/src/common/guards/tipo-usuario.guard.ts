@@ -1,6 +1,12 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Request } from 'express';
+import { RequisicaoComUsuario } from '../../sessao/sessao.guard';
 import { TipoUsuario } from '../tipos-usuario';
 import { TIPOS_PERMITIDOS_KEY } from '../decorators/tipos-usuario.decorator';
 
@@ -11,16 +17,23 @@ export const CABECALHO_USUARIO_ID = 'x-usuario-id';
 export class TipoUsuarioGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
-  canActivate(contexto: ExecutionContext): boolean {
+  async canActivate(contexto: ExecutionContext): Promise<boolean> {
     const permitidos = this.reflector.getAllAndOverride<TipoUsuario[]>(TIPOS_PERMITIDOS_KEY, [
       contexto.getHandler(),
       contexto.getClass(),
     ]);
     if (!permitidos || permitidos.length === 0) return true;
 
-    const requisicao = contexto.switchToHttp().getRequest<Request>();
-    const valor = requisicao.headers[CABECALHO_TIPO_USUARIO];
-    const tipo = (Array.isArray(valor) ? valor[0] : valor) ?? TipoUsuario.CIDADAO;
+    const requisicao = contexto.switchToHttp().getRequest<RequisicaoComUsuario>();
+    const usuario = requisicao.usuario;
+
+    if (!usuario) {
+      throw new UnauthorizedException({
+        message: 'Não há sessão ativa. Faça login em POST /api/sessao.',
+      });
+    }
+
+    const tipo = usuario.tipo;
 
     if (!permitidos.includes(tipo as TipoUsuario)) {
       throw new ForbiddenException({

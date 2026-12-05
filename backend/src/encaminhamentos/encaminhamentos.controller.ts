@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -11,7 +10,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
-  ApiHeader,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -19,11 +17,10 @@ import {
 } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
-import {
-  CABECALHO_TIPO_USUARIO,
-  CABECALHO_USUARIO_ID,
-  TipoUsuarioGuard,
-} from '../common/guards/tipo-usuario.guard';
+import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
+import { SessaoGuard, RequisicaoComUsuario } from '../sessao/sessao.guard';
+import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
+import { UsuarioLogado as UsuarioLogadoDto } from '../sessao/sessao.service';
 import { TipoUsuario } from '../common/tipos-usuario';
 import {
   CriarEncaminhamentoDto,
@@ -35,19 +32,10 @@ import { EncaminhamentosService } from './encaminhamentos.service';
 import { paraEncaminhamentoDto, paraPaginacao } from './encaminhamentos.mapper';
 
 @ApiTags('encaminhamentos')
-@ApiHeader({
-  name: CABECALHO_TIPO_USUARIO,
-  required: false,
-  description: 'Tipo do usuário: cidadao (padrão), atendente ou administrador',
-})
-@ApiHeader({
-  name: CABECALHO_USUARIO_ID,
-  required: false,
-  description: 'Id do atendente que está encaminhando',
-})
-@UseGuards(TipoUsuarioGuard)
+@UseGuards(SessaoGuard, TipoUsuarioGuard)
 @Controller()
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos' })
+@ApiResponse({ status: 401, description: 'Não autenticado' })
 export class EncaminhamentosController {
   constructor(private readonly service: EncaminhamentosService) {}
 
@@ -65,12 +53,11 @@ export class EncaminhamentosController {
   async criar(
     @Param('id', ParseUUIDPipe) denunciaId: string,
     @Body() dto: CriarEncaminhamentoDto,
-    @Headers(CABECALHO_TIPO_USUARIO) tipoUsuario?: string,
-    @Headers(CABECALHO_USUARIO_ID) usuarioId?: string,
+    @UsuarioLogado() usuario: UsuarioLogadoDto,
   ): Promise<EncaminhamentoResponseDto> {
     const encaminhamento = await this.service.criar(denunciaId, dto, {
-      usuarioId: usuarioId ?? '',
-      tipo: (tipoUsuario as TipoUsuario) ?? TipoUsuario.ATENDENTE,
+      usuarioId: usuario?.id ?? '',
+      tipo: usuario?.tipo ?? TipoUsuario.ATENDENTE,
     });
     return paraEncaminhamentoDto(encaminhamento);
   }

@@ -30,7 +30,7 @@ async function bootstrap() {
     origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'x-tipo-usuario', 'x-usuario-id'],
+    allowedHeaders: ['Content-Type'],
   });
 
   app.useGlobalPipes(new ZodValidationPipe());

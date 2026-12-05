@@ -24,7 +24,6 @@ export const criarDenunciaSchema = z.object({
     .number({ invalid_type_error: 'Clique no mapa ou informe a longitude' })
     .min(-180, 'A longitude deve estar entre -180 e 180')
     .max(180, 'A longitude deve estar entre -180 e 180'),
-  cidadaoId: z.string().uuid('Informe um UUID válido para o cidadão').optional().nullable(),
 });
 
 export const atualizarDenunciaSchema = criarDenunciaSchema.partial();

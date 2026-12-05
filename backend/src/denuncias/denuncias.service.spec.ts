@@ -74,13 +74,17 @@ describe('DenunciasService', () => {
       denuncias.create.mockImplementation((dados) => dados);
       denuncias.save.mockImplementation(async (dados) => ({ id: 'uuid-1', ...dados }));
 
-      const resultado = await service.criar({
-        titulo: 'Buraco na rua principal',
-        descricao: 'Existe um buraco grande em frente ao número 100.',
-        categoria: CategoriaDenuncia.BURACO,
-        latitude: -8.9,
-        longitude: -36.6,
-      });
+      const resultado = await service.criar(
+        {
+          titulo: 'Buraco na rua principal',
+          descricao: 'Existe um buraco grande em frente ao número 100.',
+          categoria: CategoriaDenuncia.BURACO,
+          latitude: -8.9,
+          longitude: -36.6,
+        },
+        null,
+        TipoUsuario.CIDADAO,
+      );
 
       expect(resultado.status).toBe(StatusDenuncia.RECEBIDA);
       expect(resultado.cidadaoId).toBeNull();
@@ -92,14 +96,17 @@ describe('DenunciasService', () => {
       denuncias.create.mockImplementation((dados) => dados);
       denuncias.save.mockImplementation(async (dados) => ({ id: 'uuid-2', ...dados }));
 
-      const resultado = await service.criar({
-        titulo: 'Lixo acumulado na praça',
-        descricao: 'Muito lixo acumulado há semanas na praça central.',
-        categoria: CategoriaDenuncia.LIXO,
-        latitude: -8.9,
-        longitude: -36.6,
-        cidadaoId: 'cidadao-1',
-      });
+      const resultado = await service.criar(
+        {
+          titulo: 'Lixo acumulado na praça',
+          descricao: 'Muito lixo acumulado há semanas na praça central.',
+          categoria: CategoriaDenuncia.LIXO,
+          latitude: -8.9,
+          longitude: -36.6,
+        },
+        'cidadao-1',
+        TipoUsuario.CIDADAO,
+      );
 
       expect(resultado.cidadaoId).toBe('cidadao-1');
     });
@@ -108,14 +115,17 @@ describe('DenunciasService', () => {
       cidadaos.count.mockResolvedValue(0);
 
       await expect(
-        service.criar({
-          titulo: 'Poste queimado',
-          descricao: 'Poste apagado há vários dias na rua A.',
-          categoria: CategoriaDenuncia.POSTE,
-          latitude: -8.9,
-          longitude: -36.6,
-          cidadaoId: '00000000-0000-0000-0000-000000000000',
-        }),
+        service.criar(
+          {
+            titulo: 'Poste queimado',
+            descricao: 'Poste apagado há vários dias na rua A.',
+            categoria: CategoriaDenuncia.POSTE,
+            latitude: -8.9,
+            longitude: -36.6,
+          },
+          '00000000-0000-0000-0000-000000000000',
+          TipoUsuario.CIDADAO,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       expect(denuncias.save).not.toHaveBeenCalled();
