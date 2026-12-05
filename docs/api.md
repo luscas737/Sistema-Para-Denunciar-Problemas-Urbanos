@@ -57,6 +57,55 @@ Dois perfis de acesso controlam as rotas de escrita:
 | `POST /api/sessao` | ○ | ○ | ○ | Login; exige `senhaHash` definida no usuário. |
 | `GET /api/sessao` | ✔ | ✔ | ✔ | Qualquer usuário com sessão ativa. |
 | `DELETE /api/sessao` | ✔ | ✔ | ✔ | Qualquer usuário com sessão ativa. |
+| `POST /api/denuncias`| ✔ | – | – | Cidadao logado vira autor; senao anonimo |
+| `GET /api/denuncias`| ✔ | ✔ | ✔ | Filtros + paginacao |
+| `GET /api/denuncias/mapa`| ○ | ○ | ○ | Publico, sem paginacao |
+| `GET /api/denuncias/:id`                  | ✔       | ✔         | ✔             |                                            |
+| `PATCH /api/denuncias/:id`                | ✔*      | ✔         | ✔             | *So enquanto status = recebida             |
+| `PATCH /api/denuncias/:id/status`         | –       | ✔         | ✔             | Regras de transicao (reabertura so admin)  |
+| `DELETE /api/denuncias/:id` (arquivar)    | ✔*      | ✔         | ✔             | *Somente o autor                           |
+| `POST /api/denuncias/:id/anexos`          | ✔       | ✔         | ✔             | Limite 5; 409 se arquivada                 |
+| `GET /api/denuncias/:id/anexos`           | ✔       | ✔         | ✔             |                                            |
+| `DELETE /api/denuncias/:id/anexos/:anexoId`| ✔*     | –         | ✔             | *Somente o autor do anexo                  |
+| `POST /api/denuncias/:id/encaminhamentos` | –       | ✔         | ✔             | Cria encaminhamento + move para encaminhada|
+| `GET /api/denuncias/:id/encaminhamentos`  | ✔       | ✔         | ✔             |                                            |
+| `PATCH /api/encaminhamentos/:id/aceite`   | –       | ✔         | ✔             |                                            |
+| `GET /api/denuncias/:id/historico`        | ✔       | ✔         | ✔             |                                            |
+| `GET /api/denuncias/:id/linha-do-tempo`   | ✔       | ✔         | ✔             | Read model (historico + encaminhamentos)   |
+| `POST /api/setores`                       | –       | –         | ✔             |                                            |
+| `GET /api/setores`                        | ✔       | ✔         | ✔             |                                            |
+| `GET /api/setores/:id`                    | ✔       | ✔         | ✔             |                                            |
+| `PATCH /api/setores/:id`                  | –       | –         | ✔             |                                            |
+| `PATCH /api/setores/:id/desativar`        | –       | –         | ✔             |                                            |
+| `GET /api/usuarios`                       | –       | ✔         | ✔             | Agregado de todos os tipos                 |
+| `GET /api/usuarios/:id`                   | –       | ✔         | ✔             |                                            |
+
+## Maquina de estados do status
+
+Rota: `PATCH /api/denuncias/:id/status` (atendente/administrador).
+
+| De | Para | Permitido | Regras |
+|----|------|-----------|--------|
+| recebida | encaminhada | atendente, administrador | Exige encaminhamento registrado para a denuncia |
+| encaminhada | em_andamento | atendente, administrador | Exige `setorAtualId` preenchido |
+| em_andamento | resolvida | atendente, administrador | – |
+| resolvida | recebida | somente administrador | Exige comentario (reabertura) |
+
+Transicao invalida responde `409` com a lista de destinos possíveis.
+
+## Anexos
+
+- Rota: `POST /api/denuncias/:id/anexos` (anexo por URL; sem upload de arquivo).
+- Limite: 5 anexos por denuncia (exceder retorna `409`).
+- Denuncia arquivada nao aceita novos anexos (`409`).
+- Tipo: `imagem` ou `documento`.
+- Exclusao fisica do anexo: `DELETE /api/denuncias/:id/anexos/:anexoId`.
+
+## Arquivamento (soft-delete)
+
+- `DELETE /api/denuncias/:id` marca `arquivada = true` + `arquivadaEm`, sem remover linhas.
+- Denuncias arquivadas sao excluídas da listagem e do mapa por padrão; use `?arquivadas=true` para exibi-las.
+- Usuarios e setores tambem usam desativacao logica (`ativo = false`), nunca exclusao fisica.
 
 ## Guards
 
