@@ -13,12 +13,18 @@ O projeto e dividido em duas partes independentes que se comunicam por HTTP:
 
 ## Funcionalidades
 
-- Cadastro de denuncia com titulo, descricao, categoria e localizacao (latitude e longitude)
-- Anexo opcional de foto por URL
-- Listagem com filtros por categoria e status
-- Atualizacao do status: recebida, encaminhada, em andamento ou resolvida
-- Mapa com marcadores por categoria e pop-up com detalhes de cada denuncia
-- Remocao de denuncias
+- Cadastro de denuncia com titulo, descricao, categoria, localizacao (latitude/longitude) e anexo opcional por URL
+- Listagem com filtros por categoria, status, setor e busca por texto, mais opcao de exibir arquivadas; paginacao (maximo 100 por pagina)
+- Atualizacao dos dados de uma denuncia enquanto estiver "recebida" (autor) ou a qualquer tempo (atendente/administrador)
+- Maquina de estados do status: recebida -> encaminhada -> em_andamento -> resolvida; reabertura (resolvida -> recebida) exclusiva do administrador, com comentario (PATCH /api/denuncias/:id/status)
+- Encaminhamento de denuncia para um setor (POST /api/denuncias/:id/encaminhamentos) e aceite do encaminhamento (PATCH /api/encaminhamentos/:id/aceite)
+- Historico de mudancas de status e linha do tempo da denuncia (GET /api/denuncias/:id/historico e /linha-do-tempo)
+- Mapa com marcadores por categoria e detalhes de cada denuncia (GET /api/denuncias/mapa)
+- Anexo por URL a uma denuncia (limite de 5 anexos; somente denuncia nao arquivada)
+- Arquivamento logico (soft-delete) de denuncias (DELETE /api/denuncias/:id = arquiva, nao remove fisicamente)
+- Cadastro/listagem de cidadãos, atendentes e administradores; listagem agregada de usuarios (GET /api/usuarios)
+- Cadastro, listagem, atualizacao e desativacao de setores (POST/PATCH /api/setores, PATCH /api/setores/:id/desativar)
+- Autenticacao por cookie de sessao (httpOnly, assinado) com papéis: cidadao, atendente, administrador; desativacao logica de usuarios e setores
 
 ## Pré-requisitos
 
@@ -58,18 +64,41 @@ Os scripts instalam as dependencias caso ainda nao existam, sobem a API e o apli
 
 ## Endpoints da API
 
-| Metodo | Rota                  | Descricao                                        |
-| ------ | --------------------- | ------------------------------------------------ |
-| POST   | `/api/denuncias`      | Cadastra uma denuncia                            |
-| GET    | `/api/denuncias`      | Lista denuncias (`?categoria=` e `?status=`)     |
-| GET    | `/api/denuncias/mapa` | Lista denuncias para exibicao no mapa            |
-| GET    | `/api/denuncias/:id`  | Detalha uma denuncia                             |
-| PATCH  | `/api/denuncias/:id`  | Atualiza campos e status de uma denuncia         |
-| DELETE | `/api/denuncias/:id`  | Remove uma denuncia                              |
+| Metodo | Rota                                      | Descricao                                                                        
+| ------ | ----------------------------------------- | -------------------------------------------------------------------------------- 
+| POST   | `/api/denuncias`                          | Cadastra uma denuncia (status `recebida`)                                        
+| GET    | `/api/denuncias`                          | Lista denuncias (`?categoria=`, `?status=`, `?setor=`, `?busca=`, `?arquivadas=`, `?pagina=`, `?limite=`) |
+| GET    | `/api/denuncias/mapa`                     | Lista denuncias ativas para o mapa (sem paginacao)                               
+| GET    | `/api/denuncias/:id`                      | Detalha uma denuncia                                                             
+| PATCH  | `/api/denuncias/:id`                      | Atualiza campos (status tem rota propria)                                        
+| PATCH  | `/api/denuncias/:id/status`               | Muda o status seguindo fluxo recebida -> encaminhada -> em_andamento -> resolvida |
+| DELETE | `/api/denuncias/:id`                      | Arquiva (soft-delete) uma denuncia                                               
+| POST   | `/api/denuncias/:id/anexos`               | Adiciona anexo por URL (limite 5; 409 se arquivada)                              
+| GET    | `/api/denuncias/:id/anexos`               | Lista anexos de uma denuncia                                                     
+| DELETE | `/api/denuncias/:id/anexos/:anexoId`      | Remove um anexo                                                                  
+| POST   | `/api/denuncias/:id/encaminhamentos`      | Encaminha denuncia para setor e move para `encaminhada` (mesma transacao)        
+| GET    | `/api/denuncias/:id/encaminhamentos`      | Lista encaminhamentos de uma denuncia                                            
+| PATCH  | `/api/encaminhamentos/:id/aceite`         | Confirma o recebimento (aceite) do encaminhamento                                
+| GET    | `/api/denuncias/:id/historico`            | Linha de mudancas de status da denuncia                                          
+| GET    | `/api/denuncias/:id/linha-do-tempo`       | Linha do tempo (historico + encaminhamentos + anexos)                            
+| POST   | `/api/setores`                            | Cadastra setor (administrador)                                                   
+| GET    | `/api/setores`                            | Lista setores (paginado)                                                         
+| GET    | `/api/setores/:id`                        | Detalha um setor                                                                 
+| PATCH  | `/api/setores/:id`                        | Atualiza um setor (administrador)                                                
+| PATCH  | `/api/setores/:id/desativar`              | Desativa (soft-delete) um setor                                                  
+| GET    | `/api/usuarios`                           | Lista usuarios (filtro por tipo/ativo/nome)                                      
+| GET    | `/api/usuarios/:id`                       | Detalha um usuario                                                               
+| POST   | `/api/cidadaos`                           | Cadastro publico de cidadao                                                      
+| GET/PATCH/DELETE | `/api/cidadaos/:id`              | Lista/detalha/desativa cidadao                                                  
+| POST/GET/PATCH/DELETE | `/api/atendentes/:id`        | Cadastro/lista/detalha/atualiza/desativa atendente                             
+| POST/GET/PATCH/DELETE | `/api/administradores/:id`     | Cadastro/lista/detalha/atualiza/desativa administrador                       
+| POST   | `/api/sessao`                             | Login (cookie de sessao)                                                         
+| GET    | `/api/sessao`                             | Quem sou eu                                                                      
+| DELETE | `/api/sessao`                             | Logout                                                                           
 
 ## Validacao
 
-O backend valida as requisicoes com schemas Zod por meio do `nestjs-zod`. Campos fora das regras (titulo menor que 5 caracteres, coordenadas fora dos limites, categoria inexistente, URL invalida) retornam erro 400. O formulario do frontend aplica as mesmas regras de validacao no cliente antes de enviar.
+O backend valida as requisicoes com schemas Zod por meio do `nestjs-zod`. Campos fora das regras (titulo 5-100, descricao 10-1000, coordenadas entre -90/90 e -180/180, categoria valida, URL valida) retornam erro 400 com detalhes do campo invalido. Transicoes de status invalidas retornam 409; anexo acima do limite (5) ou denuncia arquivada retorna 409. O formulario do frontend aplica as mesmas regras de validacao no cliente antes de enviar.
 
 ## Documentacao
 
