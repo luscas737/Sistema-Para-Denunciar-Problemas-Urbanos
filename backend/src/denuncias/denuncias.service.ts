@@ -44,9 +44,17 @@ export class DenunciasService {
     private readonly historico: HistoricoRecorder,
   ) {}
 
-  async criar(dto: CriarDenunciaDto): Promise<Denuncia> {
-    if (dto.cidadaoId) {
-      await this.garantirCidadaoAtivo(dto.cidadaoId);
+  async criar(
+    dto: CriarDenunciaDto,
+    usuarioId: string | null,
+    tipo: TipoUsuario,
+  ): Promise<Denuncia> {
+    // Somente cidadãos podem ser registrados como autor da denúncia.
+    // Atendentes/administradores criam denúncias anônimas (cidadaoId = null).
+    let cidadaoId: string | null = null;
+    if (tipo === TipoUsuario.CIDADAO && usuarioId) {
+      cidadaoId = usuarioId;
+      await this.garantirCidadaoAtivo(cidadaoId);
     }
 
     const denuncia = this.denuncias.create({
@@ -55,7 +63,7 @@ export class DenunciasService {
       categoria: dto.categoria,
       latitude: dto.latitude,
       longitude: dto.longitude,
-      cidadaoId: dto.cidadaoId ?? null,
+      cidadaoId,
       setorAtualId: null,
       status: StatusDenuncia.RECEBIDA,
       arquivada: false,
@@ -71,7 +79,7 @@ export class DenunciasService {
           denunciaId: salva.id,
           statusAnterior: null,
           statusAtual: StatusDenuncia.RECEBIDA,
-          alteradoPorId: dto.cidadaoId ?? null,
+          alteradoPorId: cidadaoId,
           comentario: null,
         },
         gerenciador,
@@ -139,10 +147,6 @@ export class DenunciasService {
       );
     }
 
-    if (dto.cidadaoId) {
-      await this.garantirCidadaoAtivo(dto.cidadaoId);
-      denuncia.cidadaoId = dto.cidadaoId;
-    }
     if (dto.titulo !== undefined) denuncia.titulo = dto.titulo.trim();
     if (dto.descricao !== undefined) denuncia.descricao = dto.descricao.trim();
     if (dto.categoria !== undefined) denuncia.categoria = dto.categoria;
