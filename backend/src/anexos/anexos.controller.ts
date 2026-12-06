@@ -22,7 +22,28 @@ import { paraAnexoDto } from './anexos.mapper';
 import { AnexosService } from './anexos.service';
 
 @ApiTags('anexos')
+<<<<<<< Updated upstream
 @UseGuards(SessaoGuard, TipoUsuarioGuard)
+=======
+<<<<<<< HEAD
+<<<<<<< Updated upstream
+@ApiHeader({
+  name: CABECALHO_TIPO_USUARIO,
+  required: false,
+  description: 'Tipo do usuário: cidadao (padrão), atendente ou administrador',
+})
+@ApiHeader({
+  name: CABECALHO_USUARIO_ID,
+  required: false,
+  description: 'Id do usuário que envia o anexo (opcional)',
+})
+=======
+>>>>>>> Stashed changes
+@UseGuards(TipoUsuarioGuard)
+=======
+@UseGuards(SessaoGuard, TipoUsuarioGuard)
+>>>>>>> 814ace978e5ca6aba889c9e6086629c2d08dc6b6
+>>>>>>> Stashed changes
 @Controller('denuncias/:id/anexos')
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos (URL, tipo ou formato)' })
 @ApiResponse({ status: 401, description: 'Não autenticado' })
@@ -30,6 +51,7 @@ export class AnexosController {
   constructor(private readonly service: AnexosService) {}
 
   @Post()
+  @UseGuards(SessaoGuard)
   @TiposPermitidos(TipoUsuario.CIDADAO, TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({
     summary: 'Adiciona um anexo (URL) à denúncia',
@@ -60,6 +82,7 @@ export class AnexosController {
 
   @Delete(':anexoId')
   @HttpCode(204)
+  @UseGuards(SessaoGuard)
   @TiposPermitidos(TipoUsuario.CIDADAO, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({ summary: 'Remove um anexo da denúncia (exclusão física)' })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Id da denúncia' })

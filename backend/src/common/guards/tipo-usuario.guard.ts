@@ -22,18 +22,49 @@ export class TipoUsuarioGuard implements CanActivate {
       contexto.getHandler(),
       contexto.getClass(),
     ]);
-    if (!permitidos || permitidos.length === 0) return true;
 
+<<<<<<< Updated upstream
+=======
+<<<<<<< HEAD
+<<<<<<< Updated upstream
+    const requisicao = contexto.switchToHttp().getRequest<Request>();
+    const valor = requisicao.headers[CABECALHO_TIPO_USUARIO];
+    const tipo = (Array.isArray(valor) ? valor[0] : valor) ?? TipoUsuario.CIDADAO;
+=======
+    const requisicao = contexto.switchToHttp().getRequest<RequisicaoComUsuario>();
+    const usuario = requisicao.usuario;
+
+    // Sem sessão ativa: permite apenas se não há restrição de papel (público).
+    // Se há @TiposPermitidos, exige autenticação.
+    if (!usuario) {
+      if (!permitidos || permitidos.length === 0) return true;
+=======
+>>>>>>> Stashed changes
     const requisicao = contexto.switchToHttp().getRequest<RequisicaoComUsuario>();
     const usuario = requisicao.usuario;
 
     if (!usuario) {
+<<<<<<< Updated upstream
+=======
+>>>>>>> 814ace978e5ca6aba889c9e6086629c2d08dc6b6
+>>>>>>> Stashed changes
       throw new UnauthorizedException({
         message: 'Não há sessão ativa. Faça login em POST /api/sessao.',
       });
     }
 
+<<<<<<< Updated upstream
     const tipo = usuario.tipo;
+=======
+<<<<<<< HEAD
+    if (!permitidos || permitidos.length === 0) return true;
+
+    const tipo = usuario.tipo;
+>>>>>>> Stashed changes
+=======
+    const tipo = usuario.tipo;
+>>>>>>> 814ace978e5ca6aba889c9e6086629c2d08dc6b6
+>>>>>>> Stashed changes
 
     if (!permitidos.includes(tipo as TipoUsuario)) {
       throw new ForbiddenException({

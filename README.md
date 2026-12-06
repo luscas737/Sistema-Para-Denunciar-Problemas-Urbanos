@@ -1,6 +1,6 @@
 # Sistema Para Denunciar Problemas Urbanos
 
-Plataforma web para registrar e acompanhar problemas urbanos da cidade de Palmares (PE), como buracos nas vias, postes queimados e lixo acumulado. Cada denuncia aparece em um mapa para que outros moradores tenham ciencia do problema e possam acompanhar seu status.
+Plataforma web para registrar e acompanhar problemas urbanos da cidade, como buracos nas vias, postes queimados e lixo acumulado. Cada denuncia aparece em um mapa para que outros moradores tenham ciencia do problema e possam acompanhar seu status.
 
 ## Visao geral
 
@@ -13,6 +13,7 @@ O projeto e dividido em duas partes independentes que se comunicam por HTTP:
 
 ## Funcionalidades
 
+<<<<<<< Updated upstream
 - Cadastro de denuncia com titulo, descricao, categoria, localizacao (latitude/longitude) e anexo opcional por URL
 - Listagem com filtros por categoria, status, setor e busca por texto, mais opcao de exibir arquivadas; paginacao (maximo 100 por pagina)
 - Atualizacao dos dados de uma denuncia enquanto estiver "recebida" (autor) ou a qualquer tempo (atendente/administrador)
@@ -25,6 +26,15 @@ O projeto e dividido em duas partes independentes que se comunicam por HTTP:
 - Cadastro/listagem de cidadãos, atendentes e administradores; listagem agregada de usuarios (GET /api/usuarios)
 - Cadastro, listagem, atualizacao e desativacao de setores (POST/PATCH /api/setores, PATCH /api/setores/:id/desativar)
 - Autenticacao por cookie de sessao (httpOnly, assinado) com papéis: cidadao, atendente, administrador; desativacao logica de usuarios e setores
+=======
+- Cadastro de denuncia com titulo, descricao, categoria e localizacao (latitude e longitude)
+- Anexo opcional de foto por URL
+- Listagem com filtros por categoria e status
+- Atualizacao do status: recebida, encaminhada, em andamento ou resolvida
+- Mapa com marcadores por categoria e pop-up com detalhes de cada denuncia
+- Remocao de denuncias
+- Autenticacao por sessao (cookie httpOnly assinado) com papéis: cidadão, atendente e administrador
+>>>>>>> Stashed changes
 
 ## Pré-requisitos
 
@@ -42,6 +52,24 @@ npm run start:dev
 ```
 
 A API fica disponivel em `http://localhost:3001/api` e a documentacao Swagger em `http://localhost:3001/api/docs`. O banco de dados SQLite e criado automaticamente no arquivo `backend/dev.db`.
+
+### Autenticacao
+
+Todas as rotas da API (exceto `POST /api/sessao`) exigem autenticacao por sessao. Antes de consumir qualquer endpoint protegido, faca login:
+
+```http
+POST /api/sessao
+Content-Type: application/json
+
+{
+  "email": "usuario@exemplo.com",
+  "senha": "senha123"
+}
+```
+
+O login cria um cookie de sessao `session_id` (httpOnly, assinado) que deve ser enviado nas requisicoes subsequentes. O papel do usuario (`cidadao`, `atendente` ou `administrador`) e obtido da sessao, nunca de cabecalhos enviados pelo cliente.
+
+Ao criar uma denuncia, o autor e automaticamente o usuario logado da sessao (cidadaoId nao e mais enviado no corpo da requisicao).
 
 ### Frontend
 

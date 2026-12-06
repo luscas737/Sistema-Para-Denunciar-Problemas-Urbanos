@@ -44,6 +44,14 @@ if errorlevel 1 (
   echo O backend nao respondeu em http://localhost:3001/api. Verifique a janela "Backend - API".
 )
 
+echo.
+echo === AUTENTICACAO ===
+echo Todas as rotas da API (exceto POST /api/sessao) exigem autenticacao.
+echo Antes de consumir os endpoints, faca login em:
+echo   POST /api/sessao  com body { email, senha }
+echo O cookie de sessao (session_id) e httpOnly e sera enviado automaticamente pelo navegador.
+echo.
+
 echo Aguardando o frontend responder...
 set /a tentativas=0
 :aguardar

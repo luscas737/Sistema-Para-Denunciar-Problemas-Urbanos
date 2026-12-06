@@ -2,6 +2,14 @@
 
 API NestJS + TypeORM + SQLite.
 
+## Autenticacao e autorizacao
+
+- **Login**: `POST /api/sessao` com `{ email, senha }`. Cria um cookie `session_id` (httpOnly, assinado).
+- **Sessao**: todas as rotas (exceto `POST /api/sessao`) exigem sessao valida. O `SessaoGuard` valida o cookie e popula `requisicao.usuario`.
+- **Papeis**: `cidadao`, `atendente`, `administrador`. O papel e obtido da sessao, nunca de cabecalhos do cliente (corrigida falha de seguranca onde o cliente se auto-declarava via `x-tipo-usuario`).
+- **Autor da denuncia**: ao criar uma denuncia (`POST /api/denuncias`), o `cidadaoId` e preenchido automaticamente a partir do usuario logado da sessao. Nao e mais aceito no corpo da requisicao.
+- **Rotas protegidas por papel**: `@TiposPermitidos(...)` restringe endpoints a papeis especificos via `TipoUsuarioGuard`.
+
 ## Scripts disponíveis
 
 | Script | Descrição |

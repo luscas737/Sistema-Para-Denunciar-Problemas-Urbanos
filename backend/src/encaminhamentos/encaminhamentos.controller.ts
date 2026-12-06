@@ -40,6 +40,7 @@ export class EncaminhamentosController {
   constructor(private readonly service: EncaminhamentosService) {}
 
   @Post('denuncias/:id/encaminhamentos')
+  @UseGuards(SessaoGuard)
   @TiposPermitidos(TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({
     summary: 'Encaminha a denúncia para um setor e move o status para "encaminhada"',
@@ -79,6 +80,7 @@ export class EncaminhamentosController {
   }
 
   @Patch('encaminhamentos/:id/aceite')
+  @UseGuards(SessaoGuard)
   @TiposPermitidos(TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({ summary: 'Confirma o recebimento (aceite) do encaminhamento' })
   @ApiParam({ name: 'id', format: 'uuid' })
