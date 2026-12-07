@@ -1,4 +1,11 @@
 import dataSource from '../database/data-source';
+import { UsuariosService } from '../usuarios/usuarios.service';
+import { SetoresService } from '../setores/setores.service';
+import { Usuario } from '../usuarios/entities/usuario.entity';
+import { Cidadao } from '../usuarios/entities/cidadao.entity';
+import { Atendente } from '../usuarios/entities/atendente.entity';
+import { Administrador } from '../usuarios/entities/administrador.entity';
+import { Setor } from '../setores/setores.entity';
 
 async function main() {
   const ds = dataSource;
@@ -42,10 +49,23 @@ async function main() {
       `INSERT INTO "usuarios" ("id", "nome", "email", "telefone", "ativo", "cpf", "bairro", "criadoEm", "atualizadoEm", "tipo", "matricula", "setorId", "nivelAcesso") VALUES
         ($1, 'Maria Silva', 'maria@email.com', '11999999999', 1, '123.456.789-00', 'Centro', datetime('now'), datetime('now'), 'cidadao', NULL, NULL, NULL),
         ($2, 'João Atendente', 'joao@prefeitura.gov.br', '11988888888', 1, NULL, NULL, datetime('now'), datetime('now'), 'atendente', 'MAT-001', $3, NULL),
-        ($3, 'Ana Admin', 'ana@prefeitura.gov.br', '11977777777', 1, NULL, NULL, datetime('now'), datetime('now'), 'administrador', NULL, NULL, 1)`,
-      [cidadaoId, atendenteId, setorId1],
+        ($4, 'Ana Admin', 'ana@prefeitura.gov.br', '11977777777', 1, NULL, NULL, datetime('now'), datetime('now'), 'administrador', NULL, NULL, 1)`,
+      [cidadaoId, atendenteId, setorId1, adminId],
     );
     console.log('Usuários criados.');
+
+    // 3b. Definir senhas para os usuários criados
+    const usuariosService = new UsuariosService(
+      ds.getRepository(Usuario),
+      ds.getRepository(Cidadao),
+      ds.getRepository(Atendente),
+      ds.getRepository(Administrador),
+      new SetoresService(ds.getRepository(Setor)),
+    );
+    await usuariosService.definirSenha(cidadaoId, 'senha123');
+    await usuariosService.definirSenha(atendenteId, 'senha123');
+    await usuariosService.definirSenha(adminId, 'senha123');
+    console.log('Senhas definidas para os usuários.');
 
     // 4. Denúncias (uma com cidadão, outra anônima)
     const denunciaId1 = '66666666-6666-6666-6666-666666666006';
@@ -93,7 +113,6 @@ async function main() {
       [denunciaId2, atendenteId],
     );
     console.log('Histórico de status criado.');
-
 
     console.log('=== Seed concluído com sucesso ===');
   } catch (err) {
