@@ -13,7 +13,6 @@ import {
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
-import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
 import { SessaoGuard } from '../sessao/sessao.guard';
 import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
 import { UsuarioLogado as UsuarioLogadoDto } from '../sessao/sessao.service';
@@ -30,7 +29,6 @@ import {
 } from './dto/denuncia.dto';
 
 @ApiTags('denuncias')
-@UseGuards(TipoUsuarioGuard)
 @Controller('denuncias')
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos' })
 export class DenunciasController {
@@ -131,11 +129,19 @@ export class DenunciasController {
 
   @Delete(':id')
   @UseGuards(SessaoGuard)
+  @TiposPermitidos(TipoUsuario.CIDADAO, TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({ summary: 'Arquiva uma denúncia (não há exclusão física — decisão D2)' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, type: DenunciaResponseDto, description: 'Denúncia arquivada' })
+  @ApiResponse({ status: 403, type: ErroDto, description: 'Não é o autor da denúncia ou não tem permissão' })
   @ApiResponse({ status: 404, type: ErroDto, description: 'Denúncia não encontrada' })
-  async arquivar(@Param('id', ParseUUIDPipe) id: string): Promise<DenunciaResponseDto> {
-    return paraDenunciaDto(await this.denunciasService.arquivar(id));
+  async arquivar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UsuarioLogado() usuario: UsuarioLogadoDto,
+  ): Promise<DenunciaResponseDto> {
+    return paraDenunciaDto(await this.denunciasService.arquivar(id, {
+      tipo: usuario?.tipo ?? TipoUsuario.CIDADAO,
+      usuarioId: usuario?.id ?? null,
+    }));
   }
 }
