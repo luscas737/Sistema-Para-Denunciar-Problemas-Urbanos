@@ -12,7 +12,6 @@ import {
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
-import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
 import { SessaoGuard } from '../sessao/sessao.guard';
 import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
 import { UsuarioLogado as UsuarioLogadoDto } from '../sessao/sessao.service';
@@ -22,7 +21,6 @@ import { paraAnexoDto } from './anexos.mapper';
 import { AnexosService } from './anexos.service';
 
 @ApiTags('anexos')
-@UseGuards(TipoUsuarioGuard)
 @Controller('denuncias/:id/anexos')
 @ApiResponse({ status: 400, type: ErroDto, description: 'Dados inválidos (URL, tipo ou formato)' })
 export class AnexosController {
