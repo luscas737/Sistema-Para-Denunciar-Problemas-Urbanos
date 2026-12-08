@@ -1,8 +1,8 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
 
 export const opcoesBanco: DataSourceOptions = {
-  type: 'sqlite',
-  database: process.env.DB_PATH || 'dev.db',
+  type: 'postgres',
+  url: process.env.DATABASE_URL,
   entities: [__dirname + '/../**/*.entity{.ts,.js}'],
   migrations: [
     __dirname + '/migrations/*{.ts,.js}',
@@ -10,6 +10,7 @@ export const opcoesBanco: DataSourceOptions = {
   ],
   synchronize: false,
   logging: process.env.LOG_QUERIES === 'true' ? ['query', 'error'] : false,
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
 };
 
 export default new DataSource(opcoesBanco);

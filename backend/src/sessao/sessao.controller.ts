@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiCookieAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { SessaoGuard, RequisicaoComUsuario } from './sessao.guard';
@@ -50,6 +51,7 @@ export class SessaoController {
   ) {}
 
   @Post()
+  @Throttle({ entrar: { ttl: 60000, limit: 5 } })
   @ApiOperation({
     summary: 'Login do usuário',
     description: 'Valida e-mail e senha e, se corretos, cria uma sessão armazenada em cookie httpOnly assinado.',
