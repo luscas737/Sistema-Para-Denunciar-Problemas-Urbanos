@@ -193,21 +193,45 @@ describe('DenunciasService', () => {
   });
 
   describe('arquivamento', () => {
-    it('arquiva a denúncia preservando o registro', async () => {
-      denuncias.findOneBy.mockResolvedValue(denunciaBase());
+    const contextoAutor = { tipo: TipoUsuario.CIDADAO, usuarioId: 'autor-1' };
+    const contextoOutro = { tipo: TipoUsuario.CIDADAO, usuarioId: 'outro-1' };
+    const contextoAtendente = { tipo: TipoUsuario.ATENDENTE, usuarioId: 'atendente-1' };
+
+    it('arquiva a denúncia preservando o registro (autor)', async () => {
+      denuncias.findOneBy.mockResolvedValue(denunciaBase({ cidadaoId: 'autor-1' }));
       denuncias.save.mockImplementation(async (dados) => dados);
 
-      const resultado = await service.arquivar('uuid-1');
+      const resultado = await service.arquivar('uuid-1', contextoAutor);
 
       expect(resultado.arquivada).toBe(true);
       expect(resultado.arquivadaEm).toBeInstanceOf(Date);
       expect(denuncias.save).toHaveBeenCalled();
     });
 
+    it('atendente arquiva denúncia de qualquer cidadão', async () => {
+      denuncias.findOneBy.mockResolvedValue(denunciaBase({ cidadaoId: 'cidadao-x' }));
+      denuncias.save.mockImplementation(async (dados) => dados);
+
+      const resultado = await service.arquivar('uuid-1', contextoAtendente);
+
+      expect(resultado.arquivada).toBe(true);
+      expect(denuncias.save).toHaveBeenCalled();
+    });
+
+    it('recusa arquivamento por usuário que não é o autor (403)', async () => {
+      denuncias.findOneBy.mockResolvedValue(denunciaBase({ cidadaoId: 'autor-1' }));
+
+      await expect(
+        service.arquivar('uuid-1', contextoOutro),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(denuncias.save).not.toHaveBeenCalled();
+    });
+
     it('arquivar é idempotente', async () => {
       denuncias.findOneBy.mockResolvedValue(denunciaBase({ arquivada: true }));
 
-      await service.arquivar('uuid-1');
+      await service.arquivar('uuid-1', contextoAutor);
 
       expect(denuncias.save).not.toHaveBeenCalled();
     });
