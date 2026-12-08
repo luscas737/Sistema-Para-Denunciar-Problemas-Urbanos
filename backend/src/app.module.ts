@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { opcoesBanco } from './database/data-source';
 import { AnexosModule } from './anexos/anexos.module';
 import { DenunciasModule } from './denuncias/denuncias.module';
@@ -16,6 +17,12 @@ import { SessaoModule } from './sessao/sessao.module';
       isGlobal: true,
       envFilePath: '.env',
     }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 10,
+      },
+    ]),
     TypeOrmModule.forRoot({
       ...opcoesBanco,
       migrationsRun: true,
