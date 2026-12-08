@@ -1,37 +1,23 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-const COLUNAS_COMUNS =
-  '"id", "titulo", "descricao", "categoria", "latitude", "longitude", "status", "criadoEm", "atualizadoEm"';
-
+/**
+ * No Postgres não é preciso recriar a tabela (padrão do SQLite): basta
+ * ALTER TABLE. Remove `foto` e adiciona cidadão, setor atual e arquivamento.
+ */
 export class EvoluirDenuncias1759500200000 implements MigrationInterface {
   name = 'EvoluirDenuncias1759500200000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query('ALTER TABLE "denuncias" DROP COLUMN "foto"');
     await queryRunner.query(`
-      CREATE TABLE "denuncias_nova" (
-        "id" varchar PRIMARY KEY NOT NULL,
-        "titulo" varchar(100) NOT NULL,
-        "descricao" varchar(1000) NOT NULL,
-        "categoria" varchar(20) NOT NULL CHECK ("categoria" IN ('buraco','poste','lixo','agua','outros')),
-        "latitude" real NOT NULL CHECK ("latitude" BETWEEN -90 AND 90),
-        "longitude" real NOT NULL CHECK ("longitude" BETWEEN -180 AND 180),
-        "status" varchar(20) NOT NULL DEFAULT ('recebida') CHECK ("status" IN ('recebida','encaminhada','em_andamento','resolvida')),
-        "cidadaoId" varchar,
-        "setorAtualId" varchar,
-        "arquivada" boolean NOT NULL DEFAULT (0),
-        "arquivadaEm" datetime,
-        "criadoEm" datetime NOT NULL DEFAULT (datetime('now')),
-        "atualizadoEm" datetime NOT NULL DEFAULT (datetime('now')),
-        CONSTRAINT "FK_denuncias_cidadao" FOREIGN KEY ("cidadaoId") REFERENCES "usuarios" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION,
-        CONSTRAINT "FK_denuncias_setorAtual" FOREIGN KEY ("setorAtualId") REFERENCES "setores" ("id") ON DELETE SET NULL ON UPDATE NO ACTION
-      )
+      ALTER TABLE "denuncias"
+        ADD COLUMN "cidadaoId" varchar,
+        ADD COLUMN "setorAtualId" varchar,
+        ADD COLUMN "arquivada" boolean NOT NULL DEFAULT false,
+        ADD COLUMN "arquivadaEm" timestamptz,
+        ADD CONSTRAINT "FK_denuncias_cidadao" FOREIGN KEY ("cidadaoId") REFERENCES "usuarios" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION,
+        ADD CONSTRAINT "FK_denuncias_setorAtual" FOREIGN KEY ("setorAtualId") REFERENCES "setores" ("id") ON DELETE SET NULL ON UPDATE NO ACTION
     `);
-    await queryRunner.query(`
-      INSERT INTO "denuncias_nova" (${COLUNAS_COMUNS})
-      SELECT ${COLUNAS_COMUNS} FROM "denuncias"
-    `);
-    await queryRunner.query('DROP TABLE "denuncias"');
-    await queryRunner.query('ALTER TABLE "denuncias_nova" RENAME TO "denuncias"');
     await queryRunner.query('CREATE INDEX "IDX_denuncias_cidadaoId" ON "denuncias" ("cidadaoId")');
     await queryRunner.query('CREATE INDEX "IDX_denuncias_setorAtualId" ON "denuncias" ("setorAtualId")');
     await queryRunner.query('CREATE INDEX "IDX_denuncias_status" ON "denuncias" ("status")');
@@ -39,25 +25,19 @@ export class EvoluirDenuncias1759500200000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query('DROP INDEX "IDX_denuncias_arquivada"');
+    await queryRunner.query('DROP INDEX "IDX_denuncias_status"');
+    await queryRunner.query('DROP INDEX "IDX_denuncias_setorAtualId"');
+    await queryRunner.query('DROP INDEX "IDX_denuncias_cidadaoId"');
     await queryRunner.query(`
-      CREATE TABLE "denuncias_antiga" (
-        "id" varchar PRIMARY KEY NOT NULL,
-        "titulo" varchar(100) NOT NULL,
-        "descricao" varchar(1000) NOT NULL,
-        "categoria" varchar(20) NOT NULL,
-        "latitude" real NOT NULL,
-        "longitude" real NOT NULL,
-        "foto" varchar(500),
-        "status" varchar(20) NOT NULL DEFAULT ('recebida'),
-        "criadoEm" datetime NOT NULL DEFAULT (datetime('now')),
-        "atualizadoEm" datetime NOT NULL DEFAULT (datetime('now'))
-      )
+      ALTER TABLE "denuncias"
+        DROP CONSTRAINT "FK_denuncias_setorAtual",
+        DROP CONSTRAINT "FK_denuncias_cidadao",
+        DROP COLUMN "arquivadaEm",
+        DROP COLUMN "arquivada",
+        DROP COLUMN "setorAtualId",
+        DROP COLUMN "cidadaoId",
+        ADD COLUMN "foto" varchar(500)
     `);
-    await queryRunner.query(`
-      INSERT INTO "denuncias_antiga" (${COLUNAS_COMUNS})
-      SELECT ${COLUNAS_COMUNS} FROM "denuncias"
-    `);
-    await queryRunner.query('DROP TABLE "denuncias"');
-    await queryRunner.query('ALTER TABLE "denuncias_antiga" RENAME TO "denuncias"');
   }
 }

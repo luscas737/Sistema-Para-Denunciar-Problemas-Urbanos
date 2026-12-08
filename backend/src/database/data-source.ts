@@ -1,4 +1,7 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
+import { config as dotenvConfig } from 'dotenv';
+
+dotenvConfig();
 
 export const opcoesBanco: DataSourceOptions = {
   type: 'postgres',

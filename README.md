@@ -4,14 +4,13 @@ Plataforma web para registrar e acompanhar problemas urbanos da cidade, como bur
 
 ---
 
-## Visão geral
+## Stack
 
-O projeto é dividido em duas partes independentes que se comunicam por HTTP:
-
-| Pasta      | Descrição                                        | Stack                                   |
-| ---------- | ------------------------------------------------ | --------------------------------------- |
-| `backend`  | API REST com CRUD de denúncias                    | NestJS, TypeORM, PostgreSQL, Zod, Swagger |
-| `frontend` | Aplicação web com lista e mapa das denúncias      | Next.js, React, Tailwind CSS, Leaflet   |
+| Parte | Tecnologia | O que faz |
+|-------|-----------|-----------|
+| **Backend** | NestJS + TypeORM + PostgreSQL (Neon) | API REST com autenticação, regras de negócio e histórico de mudanças |
+| **Frontend** | Next.js + React + Tailwind + Leaflet | Aplicação web com lista, mapa e formulário de denúncia |
+| **Banco** | PostgreSQL (Neon recomendado) | Armazena usuários, denúncias, categorias, setores, encaminhamentos e anexos |
 
 ---
 
@@ -26,17 +25,16 @@ O projeto é dividido em duas partes independentes que se comunicam por HTTP:
 - Mapa com marcadores por categoria e detalhes de cada denúncia
 - Anexo por URL a uma denúncia (limite de 5 anexos; somente denúncia não arquivada)
 - Arquivamento lógico (soft-delete) de denúncias — somente o autor ou atendente/administrador pode arquivar
-- Cadastro/listagem de cidadãos, atendentes e administradores
+- Cadastro/listagem de cidadãos, atendentes e administradores; listagem agregada de usuários
 - Cadastro, listagem, atualização e desativação de setores
-- Autenticação por cookie de sessão (httpOnly, assinado) com papéis: cidadão, atendente, administrador
-- Rate limit no login (máximo 5 tentativas por minuto por IP)
-- Papel do usuário obtido exclusivamente da sessão (não de cabeçalhos enviados pelo cliente)
+- Autenticação por cookie de sessão (httpOnly, assinado) com papéis: cidadão, atendente, administrador; desativação lógica de usuários e setores
+- Rate limit no login: máximo 5 tentativas por minuto por IP
 
 ---
 
 ## Segurança (M08 e M09)
 
-- **Login por sessão:** `POST /api/sessao` com `{ email, senha }`. Cria um cookie `session_id` (httpOnly, assinado, com rate limit).
+- **Login por sessão:** `POST /api/sessao` com `{ email, senha }`. Cria um cookie `session_id` (httpOnly, assinado). Rate limit: máximo 5 tentativas por minuto por IP.
 - **Papel vem da sessão:** O `TipoUsuarioGuard` lê o papel do usuário logado na sessão — nunca de cabeçalhos enviados pelo cliente. Isso elimina a falha onde qualquer pessoa se declarava administrador.
 - **Autor da denúncia:** Ao criar uma denúncia, o `cidadaoId` é preenchido automaticamente a partir do usuário logado. Não é mais enviado no corpo da requisição.
 - **Autorização por dono do recurso:** Arquivar uma denúncia é permitido apenas ao autor (cidadaoId) ou a atendente/administrador.
@@ -59,18 +57,19 @@ O projeto é dividido em duas partes independentes que se comunicam por HTTP:
 ```bash
 cd backend
 npm install
-```
 
-Configure o arquivo `backend/.env` com a URL do banco PostgreSQL:
+# Configure o arquivo .env com a URL do banco PostgreSQL
+cp .env.example .env
+# Edite o .env com sua DATABASE_URL:
+# DATABASE_URL=postgres://usuario:senha@host:5432/banco?sslmode=require
 
-```
-DATABASE_URL=postgres://usuario:senha@host:5432/banco?sslmode=require
-```
-
-Em seguida:
-
-```bash
+# Rodar migrações
 npm run migration:run
+
+# Popular com dados de exemplo (usuários com senha 'senha123')
+npm run seed
+
+# Subir a API
 npm run start:dev
 ```
 
@@ -128,30 +127,28 @@ Para iniciar backend e frontend com um único comando:
 
 ---
 
+## Validação
+
+O backend valida as requisições com schemas Zod por meio do `nestjs-zod`. Campos fora das regras (título 5-100, descrição 10-1000, coordenadas entre -90/90 e -180/180, categoria válida, URL válida) retornam erro 400 com detalhes do campo inválido. Transições de status inválidas retornam 409; anexo acima do limite (5) ou denúncia arquivada retorna 409. O formulário do frontend aplica as mesmas regras de validação no cliente antes de enviar.
+
+---
+
+## Documentação
+
+- `docs/Canvas.md`: canvas do projeto com problema, solução, público-alvo e critérios de sucesso.
+- `GUIA_APRESENTACAO.md`: guia para apresentação do projeto.
+- `GUIA_TESTES.md`: guia passo a passo para testar todos os endpoints via Swagger UI.
+
+---
+
 ## Testes
 
-O backend possui testes automatizados cobrindo regras de negócio. Todos passam:
+O backend possui **76 testes automatizados** (5 suítes) cobrindo regras de negócio de denúncias, usuários, encaminhamentos, histórico de status, anexos e autorização de arquivamento. Todos passam.
 
 ```bash
 cd backend
 npm test
 ```
-
----
-
-## Variáveis de ambiente importantes (backend/.env)
-
-```
-PORT=3001
-DATABASE_URL=postgres://usuario:senha@host:5432/banco?sslmode=require
-SESSION_SECRET=troque-esta-chave-por-uma-segura-e-aleatoria-em-producao
-CORS_ORIGIN=http://localhost:3000
-SESSION_TTL=28800000
-LOG_QUERIES=false
-```
-
-> `DATABASE_URL` é a string de conexão do PostgreSQL (ex: Neon).  
-> `SESSION_SECRET` é usado para assinar o cookie de sessão. Nunca commite este arquivo.
 
 ---
 

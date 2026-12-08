@@ -10,9 +10,9 @@ export class CriarSetores1759500150000 implements MigrationInterface {
         "nome" varchar(120) NOT NULL,
         "descricao" varchar(300),
         "email" varchar(160),
-        "ativo" boolean NOT NULL DEFAULT (1),
-        "criadoEm" datetime NOT NULL DEFAULT (datetime('now')),
-        "atualizadoEm" datetime NOT NULL DEFAULT (datetime('now')),
+        "ativo" boolean NOT NULL DEFAULT true,
+        "criadoEm" timestamptz NOT NULL DEFAULT now(),
+        "atualizadoEm" timestamptz NOT NULL DEFAULT now(),
         CONSTRAINT "UQ_setores_nome" UNIQUE ("nome")
       )
     `);

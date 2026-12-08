@@ -11,8 +11,8 @@ export class CriarAutores1793970000000 implements MigrationInterface {
         "nacionalidade" varchar(100),
         "nascimento" date,
         "falecimento" date,
-        "criadoEm" datetime NOT NULL DEFAULT (datetime('now')),
-        "atualizadoEm" datetime NOT NULL DEFAULT (datetime('now'))
+        "criadoEm" timestamptz NOT NULL DEFAULT now(),
+        "atualizadoEm" timestamptz NOT NULL DEFAULT now()
       )
     `);
   }

@@ -13,9 +13,9 @@ export class CriarDenuncias1759500000000 implements MigrationInterface {
         "latitude" real NOT NULL CHECK ("latitude" BETWEEN -90 AND 90),
         "longitude" real NOT NULL CHECK ("longitude" BETWEEN -180 AND 180),
         "foto" varchar(500),
-        "status" varchar(20) NOT NULL DEFAULT ('recebida') CHECK ("status" IN ('recebida','encaminhada','em_andamento','resolvida')),
-        "criadoEm" datetime NOT NULL DEFAULT (datetime('now')),
-        "atualizadoEm" datetime NOT NULL DEFAULT (datetime('now'))
+        "status" varchar(20) NOT NULL DEFAULT 'recebida' CHECK ("status" IN ('recebida','encaminhada','em_andamento','resolvida')),
+        "criadoEm" timestamptz NOT NULL DEFAULT now(),
+        "atualizadoEm" timestamptz NOT NULL DEFAULT now()
       )
     `);
   }

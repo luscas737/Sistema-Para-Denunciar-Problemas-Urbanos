@@ -10,9 +10,9 @@ export class CriarCategoriasEDenunciasCategorias1793961819160 implements Migrati
         "id" varchar PRIMARY KEY NOT NULL,
         "nome" varchar(100) NOT NULL,
         "descricao" varchar(300),
-        "ativo" boolean NOT NULL DEFAULT (1),
-        "criadoEm" datetime NOT NULL DEFAULT (datetime('now')),
-        "atualizadoEm" datetime NOT NULL DEFAULT (datetime('now')),
+        "ativo" boolean NOT NULL DEFAULT true,
+        "criadoEm" timestamptz NOT NULL DEFAULT (now()),
+        "atualizadoEm" timestamptz NOT NULL DEFAULT (now()),
         CONSTRAINT "UQ_categorias_nome" UNIQUE ("nome")
       )
     `);
@@ -23,8 +23,8 @@ export class CriarCategoriasEDenunciasCategorias1793961819160 implements Migrati
         "id" varchar PRIMARY KEY NOT NULL,
         "denunciaId" varchar NOT NULL,
         "categoriaId" varchar NOT NULL,
-        "dataVinculacao" datetime NOT NULL DEFAULT (datetime('now')),
-        "ehPrincipal" boolean NOT NULL DEFAULT (0),
+        "dataVinculacao" timestamptz NOT NULL DEFAULT (now()),
+        "ehPrincipal" boolean NOT NULL DEFAULT false,
         CONSTRAINT "UQ_denuncia_categoria" UNIQUE ("denunciaId", "categoriaId"),
         CONSTRAINT "FK_denuncias_categorias_denuncia"
           FOREIGN KEY ("denunciaId") REFERENCES "denuncias" ("id")
