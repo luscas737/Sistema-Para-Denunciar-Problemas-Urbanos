@@ -15,7 +15,9 @@
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
     "migration:create": "typeorm migration:create src/database/migrations/Migration",
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
-    "seed": "ts-node src/seed/semear.ts"
+    "seed": "ts-node src/seed/semear.ts",
+    "gerar:schema": "ts-node -r tsconfig-paths/register src/gerar-schema.ts",
+    "contrato:verificar": "npm run gerar:schema && git diff --exit-code openapi.json"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",
@@ -50,6 +52,7 @@
     "eslint-plugin-prettier": "^5.2.1",
     "helmet": "^8.3.0",
     "jest": "^29.7.0",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.4.2",
     "ts-jest": "^29.2.5",
     "ts-node": "^10.9.2",
