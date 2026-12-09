@@ -2,15 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, problemas_finais]
   pull_request:
     branches: [main]
-
-env:
-  DATABASE_URL: ${{ secrets.DATABASE_URL }}
-  SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-  CORS_ORIGIN: ${{ secrets.CORS_ORIGIN }}
-  SESSION_TTL: ${{ secrets.SESSION_TTL }}
 
 jobs:
   test:
@@ -19,6 +13,12 @@ jobs:
     defaults:
       run:
         working-directory: ./backend
+    env:
+      # Banco do service abaixo (nunca o banco de producao)
+      DATABASE_URL: postgres://app:devpassword@localhost:5432/app_test
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      CORS_ORIGIN: ${{ secrets.CORS_ORIGIN }}
+      SESSION_TTL: ${{ secrets.SESSION_TTL }}
 
     services:
       postgres:
@@ -49,17 +49,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Aguardar banco
-        run: |
-          for i in {1..30}; do
-            if pg_isready -h localhost -p 5432 -U app; then
-              echo "Banco pronto"
-              break
-            fi
-            sleep 1
-          done
-
-      - name: Rodar migrações
+      - name: Rodar migracoes
         run: npm run migration:run
 
       - name: Rodar testes
@@ -74,12 +64,11 @@ jobs:
   deploy:
     name: Deploy
     needs: test
-    if: github.ref == 'refs/heads/main' && secrets.RENDER_DEPLOY_HOOK != ''
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Deploy to Render
-        run: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
-
+        if: env.RENDER_DEPLOY_HOOK != ''
+        run: curl -X POST "$RENDER_DEPLOY_HOOK"
