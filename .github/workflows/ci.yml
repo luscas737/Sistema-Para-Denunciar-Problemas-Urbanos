@@ -74,13 +74,12 @@ jobs:
   deploy:
     name: Deploy
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && secrets.RENDER_DEPLOY_HOOK != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Deploy to Render
-        if: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
 
