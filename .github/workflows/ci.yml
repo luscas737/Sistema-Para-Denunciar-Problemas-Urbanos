@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main, problemas_finais]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Testes e Contrato
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    env:
+      # Banco do service abaixo (nunca o banco de producao)
+      DATABASE_URL: postgres://app:devpassword@localhost:5432/app_test
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      CORS_ORIGIN: ${{ secrets.CORS_ORIGIN }}
+      SESSION_TTL: ${{ secrets.SESSION_TTL }}
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: devpassword
+          POSTGRES_DB: app_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U app"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Rodar migracoes
+        run: npm run migration:run
+
+      - name: Rodar testes
+        run: npm test
+
+      - name: Gerar schema OpenAPI
+        run: npm run gerar:schema
+
+      - name: Verificar contrato OpenAPI
+        run: npm run contrato:verificar
+
+  deploy:
+    name: Deploy
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - name: Deploy to Render
+        if: env.RENDER_DEPLOY_HOOK != ''
+        run: curl -X POST "$RENDER_DEPLOY_HOOK"

@@ -11,8 +11,8 @@ export class CriarEncaminhamentos1759500300000 implements MigrationInterface {
         "setorDestinoId" varchar NOT NULL,
         "enviadoPorId" varchar NOT NULL,
         "observacao" varchar(500),
-        "dataEncaminhamento" datetime NOT NULL DEFAULT (datetime('now')),
-        "aceite" datetime,
+        "dataEncaminhamento" timestamptz NOT NULL DEFAULT now(),
+        "aceite" timestamptz,
         CONSTRAINT "UQ_encaminhamento_denuncia_setor" UNIQUE ("denunciaId", "setorDestinoId"),
         CONSTRAINT "FK_encaminhamentos_denuncia"
           FOREIGN KEY ("denunciaId") REFERENCES "denuncias" ("id")

@@ -56,7 +56,7 @@ export class Denuncia {
   @Column('boolean', { default: false })
   arquivada: boolean;
 
-  @Column('datetime', { nullable: true })
+  @Column({ type: 'timestamp with time zone', nullable: true })
   arquivadaEm: Date | null;
 
   @CreateDateColumn()

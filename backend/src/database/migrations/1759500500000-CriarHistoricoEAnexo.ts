@@ -11,8 +11,9 @@ export class CriarHistoricoEAnexo1759500500000 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
-      ALTER TABLE "usuarios" ADD COLUMN "nivelAcesso" integer
-      CHECK ("nivelAcesso" IS NULL OR ("tipo" = 'administrador' AND "nivelAcesso" IN (1, 2)))
+      ALTER TABLE "usuarios"
+        ADD COLUMN "nivelAcesso" integer,
+        ADD CONSTRAINT "CHK_usuarios_nivelAcesso" CHECK ("nivelAcesso" IS NULL OR ("tipo" = 'administrador' AND "nivelAcesso" IN (1, 2)))
     `);
 
     await queryRunner.query(`
@@ -23,7 +24,7 @@ export class CriarHistoricoEAnexo1759500500000 implements MigrationInterface {
         "statusAtual" varchar(20) NOT NULL,
         "alteradoPorId" varchar,
         "comentario" varchar(300),
-        "dataAlteracao" datetime NOT NULL DEFAULT (datetime('now')),
+        "dataAlteracao" timestamptz NOT NULL DEFAULT now(),
         CONSTRAINT "CHK_historico_status_mudanca_real" CHECK ("statusAnterior" IS NULL OR "statusAnterior" <> "statusAtual"),
         CONSTRAINT "CHK_historico_status_atual" CHECK ("statusAtual" IN ('recebida','encaminhada','em_andamento','resolvida')),
         CONSTRAINT "CHK_historico_status_anterior" CHECK ("statusAnterior" IS NULL OR "statusAnterior" IN ('recebida','encaminhada','em_andamento','resolvida')),
@@ -43,7 +44,7 @@ export class CriarHistoricoEAnexo1759500500000 implements MigrationInterface {
         "tipo" varchar(20) NOT NULL CHECK ("tipo" IN ('imagem','documento')),
         "descricao" varchar(200),
         "enviadoPorId" varchar,
-        "criadoEm" datetime NOT NULL DEFAULT (datetime('now')),
+        "criadoEm" timestamptz NOT NULL DEFAULT now(),
         CONSTRAINT "FK_anexos_denuncia" FOREIGN KEY ("denunciaId") REFERENCES "denuncias" ("id") ON DELETE CASCADE ON UPDATE NO ACTION,
         CONSTRAINT "FK_anexos_enviadoPor" FOREIGN KEY ("enviadoPorId") REFERENCES "usuarios" ("id") ON DELETE SET NULL ON UPDATE NO ACTION
       )
@@ -56,6 +57,10 @@ export class CriarHistoricoEAnexo1759500500000 implements MigrationInterface {
     await queryRunner.query('DROP TABLE "anexos"');
     await queryRunner.query('DROP INDEX "IDX_historico_status_denunciaId"');
     await queryRunner.query('DROP TABLE "historico_status"');
-    await queryRunner.query('ALTER TABLE "usuarios" DROP COLUMN "nivelAcesso"');
+    await queryRunner.query(`
+      ALTER TABLE "usuarios"
+        DROP CONSTRAINT "CHK_usuarios_nivelAcesso",
+        DROP COLUMN "nivelAcesso"
+    `);
   }
 }

@@ -1,34 +1,57 @@
+# Dependencies
 node_modules/
 
-# Variáveis de ambiente locais (não versionar segredos como SESSION_SECRET)
+# Environment files (never commit secrets)
 .env
-
-.next/
-out/
-dist/
-build/
-
-*.db
-*.db-journal
-
-backend/public/uploads/*
-!backend/public/uploads/.gitkeep
-
 .env.local
 .env.*.local
+*.env
 
-coverage/
-
-*.log
-npm-debug.log*
-yarn-error.log*
-
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/*
-!.vscode/extensions.json
-
-next-env.d.ts
+# Build outputs
+dist/
+build/
 *.tsbuildinfo
 
+# Next.js (if applicable)
+.next/
+out/
+
+# Database
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Uploads
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage/
+
+# Turbo
+.turbo
+
+# TypeScript
+*.tsbuildinfo
+
+# Misc
+*.swp
+*.swo
+*~

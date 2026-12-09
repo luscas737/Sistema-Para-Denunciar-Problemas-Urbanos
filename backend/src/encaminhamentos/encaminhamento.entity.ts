@@ -44,6 +44,6 @@ export class Encaminhamento {
   @CreateDateColumn()
   dataEncaminhamento: Date;
 
-  @Column('datetime', { nullable: true })
+  @Column({ type: 'timestamp with time zone', nullable: true })
   aceite: Date | null;
 }

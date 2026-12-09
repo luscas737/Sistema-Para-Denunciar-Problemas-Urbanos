@@ -156,9 +156,20 @@ export class DenunciasService {
     return this.denuncias.save(denuncia);
   }
 
-  async arquivar(id: string): Promise<Denuncia> {
+  async arquivar(id: string, contexto: ContextoAtuacao): Promise<Denuncia> {
     const denuncia = await this.obterPorId(id);
     if (denuncia.arquivada) return denuncia;
+
+    // Somente o autor da denúncia ou atendente/administrador podem arquivar
+    const ehAutor = denuncia.cidadaoId && denuncia.cidadaoId === contexto.usuarioId;
+    const ehAtendenteOuAdmin = [TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR].includes(
+      contexto.tipo,
+    );
+    if (!ehAutor && !ehAtendenteOuAdmin) {
+      throw new ForbiddenException(
+        'Somente o autor da denúncia ou um atendente/administrador pode arquivar.',
+      );
+    }
 
     denuncia.arquivada = true;
     denuncia.arquivadaEm = new Date();
