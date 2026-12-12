@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { opcoesBanco } from './database/data-source';
 import { AnexosModule } from './anexos/anexos.module';
 import { DenunciasModule } from './denuncias/denuncias.module';
@@ -21,7 +23,7 @@ import { SessaoModule } from './sessao/sessao.module';
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
-        limit: 10,
+        limit: 5,
       },
     ]),
     TypeOrmModule.forRoot({
@@ -36,6 +38,12 @@ import { SessaoModule } from './sessao/sessao.module';
     AnexosModule,
     SessaoModule,
     SaudeModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}

@@ -10,6 +10,7 @@ import { DataSource, FindOptionsWhere, Repository } from 'typeorm';
 import { TipoUsuario } from '../common/tipos-usuario';
 import { DenunciasService } from '../denuncias/denuncias.service';
 import { StatusDenuncia } from '../denuncias/denuncia.enums';
+import { Denuncia } from '../denuncias/entities/denuncia.entity';
 import { SetoresService } from '../setores/setores.service';
 import { Administrador } from '../usuarios/entities/administrador.entity';
 import { Atendente } from '../usuarios/entities/atendente.entity';
@@ -93,12 +94,15 @@ export class EncaminhamentosService {
         );
       }
 
-      // Depois da transição, para que o save do status não sobrescreva o setor.
-      await gerenciador.update(
-        'denuncias',
-        { id: denunciaId },
-        { setorAtualId: dto.setorDestinoId },
-      );
+      // Depois da transição, garante que setorAtualId seja persistido na entidade
+      // (evita que o save do status, feito por um gerenciador diferente, grave null).
+      const denunciaEntidade = await gerenciador.getRepository(Denuncia).findOneBy({
+        id: denunciaId,
+      });
+      if (denunciaEntidade) {
+        denunciaEntidade.setorAtualId = dto.setorDestinoId;
+        await gerenciador.save(Denuncia, denunciaEntidade);
+      }
 
       return salvo;
     });

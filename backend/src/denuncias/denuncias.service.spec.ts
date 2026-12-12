@@ -39,13 +39,14 @@ describe('DenunciasService', () => {
   let service: DenunciasService;
   let denuncias: ReturnType<typeof mockRepository>;
   let cidadaos: ReturnType<typeof mockRepository>;
-  let gerenciador: { save: jest.Mock; count: jest.Mock };
+  let gerenciador: { save: jest.Mock; count: jest.Mock; getRepository: jest.Mock };
   let historico: { registrar: jest.Mock };
 
   beforeEach(async () => {
     gerenciador = {
       save: jest.fn(async (_entidade, dados) => dados),
       count: jest.fn(async () => 1),
+      getRepository: jest.fn(() => denuncias),
     };
     historico = { registrar: jest.fn(async () => undefined) };
 
@@ -67,6 +68,10 @@ describe('DenunciasService', () => {
     service = moduleRef.get(DenunciasService);
     denuncias = moduleRef.get(getRepositoryToken(Denuncia));
     cidadaos = moduleRef.get(getRepositoryToken(Cidadao));
+
+    // alterarStatus carrega a denúncia pelo gerenciador da transação;
+    // apontamos getRepository para o mesmo mock de Denuncia usado nos testes.
+    gerenciador.getRepository = jest.fn(() => denuncias);
   });
 
   describe('criação', () => {

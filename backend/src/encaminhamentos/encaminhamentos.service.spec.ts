@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { TipoUsuario } from '../common/tipos-usuario';
 import { DenunciasService } from '../denuncias/denuncias.service';
 import { StatusDenuncia } from '../denuncias/denuncia.enums';
+import { Denuncia } from '../denuncias/entities/denuncia.entity';
 import { SetoresService } from '../setores/setores.service';
 import { Administrador } from '../usuarios/entities/administrador.entity';
 import { Atendente } from '../usuarios/entities/atendente.entity';
@@ -29,6 +30,11 @@ const denunciaBase = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+const denunciasRepo = {
+  findOneBy: jest.fn(async () => denunciaBase()),
+  save: jest.fn(async (_classe, dados) => dados),
+};
+
 describe('EncaminhamentosService', () => {
   let service: EncaminhamentosService;
   let encaminhamentos: ReturnType<typeof mockRepository>;
@@ -36,7 +42,7 @@ describe('EncaminhamentosService', () => {
   let administradores: ReturnType<typeof mockRepository>;
   let setores: { obterAtivoParaEncaminhamento: jest.Mock };
   let denuncias: { obterPorId: jest.Mock; alterarStatus: jest.Mock };
-  let gerenciador: { create: jest.Mock; save: jest.Mock; update: jest.Mock };
+  let gerenciador: { create: jest.Mock; save: jest.Mock; update: jest.Mock; getRepository: jest.Mock };
   let dataSource: { transaction: jest.Mock };
 
   const contexto = (usuarioId = 'atendente-1') => ({
@@ -49,6 +55,7 @@ describe('EncaminhamentosService', () => {
       create: jest.fn((_classe, dados) => dados),
       save: jest.fn(async (_classe, dados) => ({ id: 'enc-1', ...dados })),
       update: jest.fn(async () => undefined),
+      getRepository: jest.fn(() => denunciasRepo),
     };
     dataSource = {
       transaction: jest.fn(async (callback) => callback(gerenciador)),
@@ -95,10 +102,9 @@ describe('EncaminhamentosService', () => {
         gerenciador,
       );
       // setorAtualId é aplicado depois da transição para não ser sobrescrito pelo save
-      expect(gerenciador.update).toHaveBeenCalledWith(
-        'denuncias',
-        { id: 'uuid-1' },
-        { setorAtualId: 'setor-1' },
+      expect(gerenciador.save).toHaveBeenCalledWith(
+        Denuncia,
+        expect.objectContaining({ setorAtualId: 'setor-1' }),
       );
       expect(resultado.id).toBe('enc-1');
       expect(resultado.enviadoPorId).toBe('atendente-1');
@@ -188,7 +194,10 @@ describe('EncaminhamentosService', () => {
       await service.criar('uuid-1', dto, contexto());
 
       expect(denuncias.alterarStatus).not.toHaveBeenCalled();
-      expect(gerenciador.update).toHaveBeenCalled();
+      expect(gerenciador.save).toHaveBeenCalledWith(
+        Denuncia,
+        expect.objectContaining({ setorAtualId: 'setor-1' }),
+      );
     });
   });
 

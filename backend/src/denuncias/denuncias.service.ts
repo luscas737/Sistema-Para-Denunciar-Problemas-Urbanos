@@ -182,49 +182,51 @@ export class DenunciasService {
     contexto: ContextoAtuacao,
     gerenciadorExterno?: EntityManager,
   ): Promise<Denuncia> {
-    const denuncia = await this.obterPorId(id);
+    const executar = async (gerenciador: EntityManager): Promise<Denuncia> => {
+      // Carrega a denúncia no mesmo gerenciador que fará o save, para que o
+      // TypeORM reconheça a entidade como existente e execute UPDATE (e não
+      // INSERT com id nulo, já que a coluna id não tem default no banco).
+      const denuncia = await gerenciador.getRepository(Denuncia).findOneBy({ id });
+      if (!denuncia) {
+        throw new NotFoundException(`Denúncia com id ${id} não encontrada.`);
+      }
 
-    if (denuncia.arquivada) {
-      throw new ConflictException('Denúncia arquivada não pode mudar de status.');
-    }
+      if (denuncia.arquivada) {
+        throw new ConflictException('Denúncia arquivada não pode mudar de status.');
+      }
 
-    const transicao = localizarTransicao(denuncia.status, dto.status);
-    if (!transicao) {
-      const permitidas = transicoesPossiveis(denuncia.status);
-      throw new ConflictException(
-        permitidas.length > 0
-          ? `Transição inválida de "${denuncia.status}" para "${dto.status}". A partir deste status só é possível ir para: ${permitidas.join(', ')}.`
-          : `O status "${denuncia.status}" é final e não permite novas transições.`,
-      );
-    }
+      const transicao = localizarTransicao(denuncia.status, dto.status);
+      if (!transicao) {
+        const permitidas = transicoesPossiveis(denuncia.status);
+        throw new ConflictException(
+          permitidas.length > 0
+            ? `Transição inválida de "${denuncia.status}" para "${dto.status}". A partir deste status só é possível ir para: ${permitidas.join(', ')}.`
+            : `O status "${denuncia.status}" é final e não permite novas transições.`,
+        );
+      }
 
-    if (!transicao.tiposPermitidos.includes(contexto.tipo)) {
-      throw new ForbiddenException(
-        `A transição "${transicao.descricao}" é permitida apenas para: ${transicao.tiposPermitidos.join(', ')}.`,
-      );
-    }
+      if (!transicao.tiposPermitidos.includes(contexto.tipo)) {
+        throw new ForbiddenException(
+          `A transição "${transicao.descricao}" é permitida apenas para: ${transicao.tiposPermitidos.join(', ')}.`,
+        );
+      }
 
-    if (transicao.exigeComentario && !dto.comentario?.trim()) {
-      throw new BadRequestException('A reabertura da denúncia exige um comentário.');
-    }
+      if (transicao.exigeComentario && !dto.comentario?.trim()) {
+        throw new BadRequestException('A reabertura da denúncia exige um comentário.');
+      }
 
     if (transicao.exigeSetorAtual && !denuncia.setorAtualId) {
       throw new ConflictException(
-        'A denúncia precisa estar vinculada a um setor para entrar em andamento.',
+        `A denúncia precisa estar vinculada a um setor para entrar em andamento. (setorAtualId=${JSON.stringify(denuncia.setorAtualId)})`,
       );
     }
 
-    const statusAnterior = denuncia.status;
-    const comentario = dto.comentario?.trim() || null;
-    const salvoId = denuncia.id;
-
-    const executar = async (gerenciador: EntityManager): Promise<Denuncia> => {
       // Regra 6.2: recebida -> encaminhada exige um Encaminhamento registrado.
       // Contagem no mesmo gerenciador: quando chamado de dentro da transação do
       // POST /encaminhamentos, o recém-criado é visível (mesma transação).
       if (transicao.exigeEncaminhamento) {
         const total = await gerenciador.count(Encaminhamento, {
-          where: { denunciaId: salvoId },
+          where: { denunciaId: id },
         });
         if (total === 0) {
           throw new ConflictException(
@@ -233,6 +235,8 @@ export class DenunciasService {
         }
       }
 
+      const statusAnterior = denuncia.status;
+      const comentario = dto.comentario?.trim() || null;
       denuncia.status = dto.status;
       const salva = await gerenciador.save(Denuncia, denuncia);
       await this.historico.registrar(
