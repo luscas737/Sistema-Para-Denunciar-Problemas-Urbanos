@@ -12,7 +12,6 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
-import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
 import { ErroDto } from '../common/dto/erro.dto';
 import { SessaoGuard } from '../sessao/sessao.guard';
 import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
@@ -79,7 +78,7 @@ export class DenunciasController {
   }
 
   @Patch(':id/status')
-  @UseGuards(SessaoGuard, TipoUsuarioGuard)
+  @UseGuards(SessaoGuard)
   @TiposPermitidos(TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({
     summary: 'Muda o status seguindo o fluxo recebida -> encaminhada -> em_andamento -> resolvida',

@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
-import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
 import { ErroDto } from '../common/dto/erro.dto';
 import { SessaoGuard } from '../sessao/sessao.guard';
 import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
@@ -28,7 +27,7 @@ export class AnexosController {
   constructor(private readonly service: AnexosService) {}
 
   @Post()
-  @UseGuards(SessaoGuard, TipoUsuarioGuard)
+  @UseGuards(SessaoGuard)
   @TiposPermitidos(TipoUsuario.CIDADAO, TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({
     summary: 'Adiciona um anexo (URL) à denúncia',
@@ -59,7 +58,7 @@ export class AnexosController {
 
   @Delete(':anexoId')
   @HttpCode(204)
-  @UseGuards(SessaoGuard, TipoUsuarioGuard)
+  @UseGuards(SessaoGuard)
   @TiposPermitidos(TipoUsuario.CIDADAO, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({ summary: 'Remove um anexo da denúncia (exclusão física)' })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Id da denúncia' })
