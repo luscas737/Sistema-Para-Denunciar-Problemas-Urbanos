@@ -99,6 +99,7 @@ describe('Denúncias e login (e2e)', () => {
   }
 
   it('6º tentativa de login no mesmo minuto recebe 429', async () => {
+    limparThrottler();
     const respostas: number[] = [];
     for (let i = 0; i < 6; i++) {
       const res = await http
@@ -120,7 +121,7 @@ describe('Denúncias e login (e2e)', () => {
     const res = await http
       .patch(`/api/denuncias/${denunciaId}/status`)
       .set('Cookie', cookie)
-      .send({ status: StatusDenuncia.ENCAMINHADA });
+      .send({ status: StatusDenuncia.EM_ANDAMENTO });
     expect(res.status).toBe(403);
   });
 
