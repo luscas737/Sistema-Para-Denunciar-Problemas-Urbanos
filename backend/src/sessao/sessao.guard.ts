@@ -34,7 +34,7 @@ export class SessaoGuard implements CanActivate {
 
   private obterToken(requisicao: Request): string | undefined {
     const cookies = (requisicao as any).signedCookies ?? {};
-    const token = cookies.session_id ?? requisicao.cookies?.session_id;
-    return token || undefined;
+    const token = cookies.session_id;
+    return typeof token === 'string' ? token : undefined;
   }
 }

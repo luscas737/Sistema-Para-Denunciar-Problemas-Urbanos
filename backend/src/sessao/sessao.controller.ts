@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { ApiCookieAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { SessaoGuard, RequisicaoComUsuario } from './sessao.guard';
@@ -44,7 +44,6 @@ function cookiesSeguros(): Record<string, unknown> {
 @ApiTags('sessao')
 @ApiCookieAuth()
 @Controller('sessao')
-@UseGuards(ThrottlerGuard)
 export class SessaoController {
   constructor(
     private readonly sessao: SessaoService,
@@ -53,7 +52,6 @@ export class SessaoController {
 
   @Post()
   @Throttle({ entrar: { ttl: 60000, limit: 5 } })
-  @UseGuards(ThrottlerGuard)
   @ApiOperation({
     summary: 'Login do usuário',
     description: 'Valida e-mail e senha e, se corretos, cria uma sessão armazenada em cookie httpOnly assinado.',
@@ -70,7 +68,7 @@ export class SessaoController {
       throw new UnauthorizedException({ message: 'E-mail ou senha inválidos.' });
     }
 
-    const token = this.sessao.criarSessao(usuario);
+    const token = await this.sessao.criarSessao(usuario);
     resposta.cookie(this.sessao.obterNomeCookie(), token, {
       ...cookiesSeguros(),
       maxAge: this.sessao.obterTtl(),
@@ -116,7 +114,7 @@ export class SessaoController {
   ): Promise<MensagemRespostaDto> {
     const token = requisicao.signedCookies?.session_id;
     if (token) {
-      this.sessao.removerSessao(token);
+      await this.sessao.removerSessao(token);
     }
     resposta.clearCookie(this.sessao.obterNomeCookie(), cookiesSeguros());
     return { message: 'Sessão encerrada com sucesso.' };
