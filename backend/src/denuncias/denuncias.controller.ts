@@ -13,6 +13,7 @@ import {
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TiposPermitidos } from '../common/decorators/tipos-usuario.decorator';
 import { ErroDto } from '../common/dto/erro.dto';
+import { TipoUsuarioGuard } from '../common/guards/tipo-usuario.guard';
 import { SessaoGuard } from '../sessao/sessao.guard';
 import { UsuarioLogado } from '../sessao/usuario-logado.decorator';
 import { UsuarioLogado as UsuarioLogadoDto } from '../sessao/sessao.service';
@@ -78,7 +79,7 @@ export class DenunciasController {
   }
 
   @Patch(':id/status')
-  @UseGuards(SessaoGuard)
+  @UseGuards(SessaoGuard, TipoUsuarioGuard)
   @TiposPermitidos(TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({
     summary: 'Muda o status seguindo o fluxo recebida -> encaminhada -> em_andamento -> resolvida',
@@ -128,7 +129,7 @@ export class DenunciasController {
   }
 
   @Delete(':id')
-  @UseGuards(SessaoGuard)
+  @UseGuards(SessaoGuard, TipoUsuarioGuard)
   @TiposPermitidos(TipoUsuario.CIDADAO, TipoUsuario.ATENDENTE, TipoUsuario.ADMINISTRADOR)
   @ApiOperation({ summary: 'Arquiva uma denúncia (não há exclusão física — decisão D2)' })
   @ApiParam({ name: 'id', format: 'uuid' })
