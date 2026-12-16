@@ -6,7 +6,7 @@ export class Sessao {
   @PrimaryColumn('varchar', { length: 64 })
   token: string;
 
-  @Column('uuid')
+  @Column('varchar')
   usuarioId: string;
 
   @ManyToOne(() => Usuario, { onDelete: 'CASCADE' })
