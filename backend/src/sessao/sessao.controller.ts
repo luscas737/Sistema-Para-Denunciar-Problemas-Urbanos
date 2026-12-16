@@ -51,7 +51,7 @@ export class SessaoController {
   ) {}
 
   @Post()
-  @Throttle({ entrar: { ttl: 60000, limit: 5 } })
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @ApiOperation({
     summary: 'Login do usuário',
     description: 'Valida e-mail e senha e, se corretos, cria uma sessão armazenada em cookie httpOnly assinado.',
