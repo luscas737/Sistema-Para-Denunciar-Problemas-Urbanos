@@ -7,7 +7,7 @@ export class CriarSessoes1793970100000 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE "sessoes" (
         "token" varchar(64) PRIMARY KEY NOT NULL,
-        "usuarioId" uuid NOT NULL,
+        "usuarioId" varchar NOT NULL,
         "expiraEm" timestamptz NOT NULL,
         CONSTRAINT "FK_sessoes_usuario" FOREIGN KEY ("usuarioId")
           REFERENCES "usuarios"("id") ON DELETE CASCADE
