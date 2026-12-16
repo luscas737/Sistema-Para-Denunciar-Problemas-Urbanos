@@ -10,8 +10,8 @@ import { RequisicaoComUsuario } from '../../sessao/sessao.guard';
 import { TipoUsuario } from '../tipos-usuario';
 import { TIPOS_PERMITIDOS_KEY } from '../decorators/tipos-usuario.decorator';
 
-export const CABECALHO_TIPO_USUARIO = 'x-tipo-usuario';
 export const CABECALHO_USUARIO_ID = 'x-usuario-id';
+
 
 @Injectable()
 export class TipoUsuarioGuard implements CanActivate {
